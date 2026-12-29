@@ -47,26 +47,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Trivy CLI
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          trivy --version
       - name: Run Trivy filesystem & config scan
-        uses: aquasecurity/trivy-action@0.30.0
-        with:
-          scan-type: "fs"
-          scan-ref: "."
-          format: "sarif"
-          output: "trivy-results.sarif"
-          severity: "CRITICAL,HIGH"
-          ignore-unfixed: true
-          skip-dirs: "node_modules,.next,cyberguard-extension/dist"
-          exit-code: "1"
+        run: |
+          trivy fs \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --skip-dirs node_modules \
+            --skip-dirs .next \
+            --skip-dirs cyberguard-extension/dist \
+            --format sarif \
+            --output trivy-results.sarif \
+            --exit-code 1 \
+            .
       - name: Generate SPDX SBOM
         if: always()
-        uses: aquasecurity/trivy-action@0.30.0
-        with:
-          scan-type: "fs"
-          scan-ref: "."
-          format: "spdx-json"
-          output: "cyberguard-sbom.spdx.json"
-          skip-dirs: "node_modules,.next,cyberguard-extension/dist"
+        run: |
+          trivy fs \
+            --skip-dirs node_modules \
+            --skip-dirs .next \
+            --skip-dirs cyberguard-extension/dist \
+            --format spdx-json \
+            --output cyberguard-sbom.spdx.json \
+            .
       - uses: actions/upload-artifact@v4
         if: always()
         with:
