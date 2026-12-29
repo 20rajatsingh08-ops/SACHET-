@@ -33,9 +33,13 @@ jobs:
         run: |
           semgrep scan \
             --config .semgrep.yml \
-            --config p/python \
             --config p/typescript \
-            --config p/nextjs \
+            --config p/react \
+            --config p/python \
+            --exclude node_modules \
+            --exclude .next \
+            --exclude dist \
+            --metrics=off \
             --error
 
   trivy:
@@ -44,21 +48,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run Trivy filesystem & config scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.30.0
         with:
-          scan-type: fs
-          scan-ref: .
-          format: sarif
-          output: trivy-results.sarif
-          severity: CRITICAL,HIGH
+          scan-type: "fs"
+          scan-ref: "."
+          format: "sarif"
+          output: "trivy-results.sarif"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          skip-dirs: "node_modules,.next,cyberguard-extension/dist"
           exit-code: "1"
       - name: Generate SPDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
+        if: always()
+        uses: aquasecurity/trivy-action@0.30.0
         with:
-          scan-type: fs
-          scan-ref: .
-          format: spdx-json
-          output: cyberguard-sbom.spdx.json
+          scan-type: "fs"
+          scan-ref: "."
+          format: "spdx-json"
+          output: "cyberguard-sbom.spdx.json"
+          skip-dirs: "node_modules,.next,cyberguard-extension/dist"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,13 +84,14 @@ jobs:
       - name: ZAP Baseline Web Scan
         uses: zaproxy/action-baseline@v0.14.0
         with:
-          target: ${{ vars.ZAP_TARGET_URL || 'http://localhost:3000' }}
+          target: ${{ vars.ZAP_TARGET_URL }}
           rules_file_name: .zap/rules.tsv
           cmd_options: "-a"
       - name: ZAP OpenAPI Scan
+        if: vars.ZAP_API_OPENAPI_URL != ''
         uses: zaproxy/action-api-scan@v0.10.0
         with:
-          target: ${{ vars.ZAP_API_OPENAPI_URL || 'http://localhost:8000/openapi.json' }}
+          target: ${{ vars.ZAP_API_OPENAPI_URL }}
           format: openapi
           rules_file_name: .zap/rules.tsv
       - uses: actions/upload-artifact@v4

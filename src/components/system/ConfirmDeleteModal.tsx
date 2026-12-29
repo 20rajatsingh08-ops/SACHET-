@@ -62,7 +62,7 @@ export function ConfirmDeleteModal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="modal-panel relative z-10 flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-2xl"
+        className="modal-panel relative z-10 flex max-h-[85dvh] w-full max-w-[min(28rem,calc(100vw-2rem))] flex-col overflow-y-auto rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle bg-[var(--modal-danger-surface)] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -82,7 +82,7 @@ export function ConfirmDeleteModal({
             disabled={isLoading}
             onClick={onCancel}
             aria-label="Close confirmation dialog"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-2 hover:text-text-primary focus-ring cursor-pointer disabled:opacity-50"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-2 hover:text-text-primary focus-ring cursor-pointer disabled:opacity-50 sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -2,21 +2,17 @@ rules:
   - id: cyberguard-no-dangerously-set-inner-html
     pattern: dangerouslySetInnerHTML
     message: "Unsafe HTML rendering (dangerouslySetInnerHTML) is prohibited by SECURITY_REQUIREMENTS.md."
-    languages: [typescript, tsx]
+    languages: [typescript, javascript]
     severity: ERROR
 
   - id: cyberguard-no-eval
     pattern: eval(...)
     message: "Dynamic eval() execution is prohibited across Next.js and Manifest V3 extension."
-    languages: [typescript, tsx, javascript, python]
+    languages: [typescript, javascript, python]
     severity: ERROR
 
   - id: cyberguard-python-unscoped-httpx-get
-    patterns:
-      - pattern: httpx.get($URL, ...)
-      - pattern-not-inside: |
-          # safe_fetcher
-          ...
+    pattern: httpx.get($URL, ...)
     message: "Outbound HTTP requests must route through app/integrations/safe_fetcher.py for SSRF isolation."
     languages: [python]
     severity: WARNING

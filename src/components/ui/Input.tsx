@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 export type InputSize = "sm" | "md" | "lg";
 
 const SIZE_CLASSES: Record<InputSize, string> = {
-  sm: "h-9 text-xs px-3",
-  md: "h-10 text-sm px-3.5",
+  sm: "min-h-[40px] sm:min-h-[36px] h-10 sm:h-9 text-base sm:text-xs px-3",
+  md: "min-h-[44px] sm:min-h-[40px] h-11 sm:h-10 text-base sm:text-sm px-3.5",
   lg: "h-12 text-base px-4",
 };
 

@@ -224,6 +224,11 @@ export function ChromeExtensionCard() {
           </InlineAlert>
         ) : null}
 
+        <div className="rounded-xl border border-border-subtle bg-surface-1/70 px-3.5 py-2.5 text-xs leading-relaxed text-text-secondary sm:hidden">
+          Chrome extensions are only installable on desktop browsers. Open this
+          page on desktop Chrome to install and link the companion extension.
+        </div>
+
         {!extensionId ? (
           <p className="text-xs text-text-muted">
             Set <code>NEXT_PUBLIC_CHROME_EXTENSION_ID</code> in{" "}
@@ -242,7 +247,7 @@ export function ChromeExtensionCard() {
           <Card
             variant="elevated"
             padding="lg"
-            className="flex w-full max-w-md flex-col gap-4 border-border-cyan"
+            className="flex max-h-[85dvh] w-full max-w-[min(28rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto border-border-cyan"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -261,7 +266,7 @@ export function ChromeExtensionCard() {
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setShowDevModal(false)}
-                className="rounded-lg p-1 text-text-muted hover:text-text-primary focus-ring"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text-primary focus-ring sm:h-8 sm:w-8"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

@@ -60,7 +60,7 @@ export function RedactedHandoffModal({
       <Card
         variant="elevated"
         padding="lg"
-        className="w-full max-w-2xl border border-border-strong shadow-2xl"
+        className="max-h-[85dvh] w-full max-w-[min(42rem,calc(100vw-2rem))] overflow-y-auto border border-border-strong shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
           <div>

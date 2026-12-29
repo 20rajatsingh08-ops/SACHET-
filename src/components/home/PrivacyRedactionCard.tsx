@@ -86,7 +86,7 @@ export function PrivacyRedactionCard() {
           Hi team, please share the Q4 summary with{" "}
           <span
             className={cn(
-              "mx-1.5 my-0.5 inline-flex items-center align-baseline whitespace-nowrap rounded-md px-2.5 py-0.5 font-semibold transition-colors [box-decoration-break:clone]",
+              "mx-1.5 my-0.5 inline-flex max-w-full items-center align-baseline break-all rounded-md px-2.5 py-0.5 font-semibold transition-colors [box-decoration-break:clone]",
               rules.pii ? "redact-pill-masked" : "redact-pill-exposed"
             )}
           >
@@ -95,7 +95,7 @@ export function PrivacyRedactionCard() {
           and authenticate using key{" "}
           <span
             className={cn(
-              "mx-1.5 my-0.5 inline-flex items-center align-baseline whitespace-nowrap rounded-md px-2.5 py-0.5 font-semibold transition-colors [box-decoration-break:clone]",
+              "mx-1.5 my-0.5 inline-flex max-w-full items-center align-baseline break-all rounded-md px-2.5 py-0.5 font-semibold transition-colors [box-decoration-break:clone]",
               rules.secrets ? "redact-pill-masked" : "redact-pill-exposed"
             )}
           >
@@ -104,7 +104,7 @@ export function PrivacyRedactionCard() {
           for billing card{" "}
           <span
             className={cn(
-              "mx-1.5 my-0.5 inline-flex items-center align-baseline whitespace-nowrap rounded-md px-2.5 py-0.5 font-semibold transition-colors [box-decoration-break:clone]",
+              "mx-1.5 my-0.5 inline-flex max-w-full items-center align-baseline break-all rounded-md px-2.5 py-0.5 font-semibold transition-colors [box-decoration-break:clone]",
               rules.financial ? "redact-pill-masked" : "redact-pill-exposed"
             )}
           >

@@ -117,6 +117,22 @@ html {
   color-scheme: dark;
   background-color: var(--bg-base);
   color: var(--text-primary);
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 body {
