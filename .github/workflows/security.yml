@@ -56,9 +56,15 @@ jobs:
           trivy fs \
             --severity CRITICAL,HIGH \
             --ignore-unfixed \
-            --skip-dirs node_modules \
-            --skip-dirs .next \
-            --skip-dirs cyberguard-extension/dist \
+            --skip-dirs node_modules,.next,cyberguard-extension/dist \
+            --format table \
+            --exit-code 0 \
+            .
+          trivy fs \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --ignorefile .trivyignore \
+            --skip-dirs node_modules,.next,cyberguard-extension/dist \
             --format sarif \
             --output trivy-results.sarif \
             --exit-code 1 \
@@ -67,9 +73,7 @@ jobs:
         if: always()
         run: |
           trivy fs \
-            --skip-dirs node_modules \
-            --skip-dirs .next \
-            --skip-dirs cyberguard-extension/dist \
+            --skip-dirs node_modules,.next,cyberguard-extension/dist \
             --format spdx-json \
             --output cyberguard-sbom.spdx.json \
             .
