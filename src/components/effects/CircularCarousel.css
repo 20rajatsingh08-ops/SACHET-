@@ -1,0 +1,106 @@
+.circular-carousel {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  padding: 1.25rem 0 1.25rem;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.circular-carousel__viewport {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 0.5rem;
+  perspective: 2400px;
+  overflow-x: clip;
+  overflow-y: visible;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 2%,
+    black 98%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 2%,
+    black 98%,
+    transparent 100%
+  );
+  cursor: grab;
+}
+
+.circular-carousel__viewport:active {
+  cursor: grabbing;
+}
+
+.circular-carousel__ring {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.circular-carousel__ring--dragging {
+  transition: none;
+}
+
+.circular-carousel__card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: opacity 240ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.circular-carousel__card--rise {
+  animation: cc-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cc-rise {
+  from {
+    opacity: 0;
+    margin-top: 20px;
+  }
+  to {
+    opacity: 1;
+    margin-top: 0;
+  }
+}
+
+.circular-carousel__caption {
+  margin-top: 0.55rem;
+  padding: 0 0.25rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: clamp(0.65rem, 0.8vw, 0.75rem);
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.circular-carousel__controls {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circular-carousel__ring,
+  .circular-carousel__card {
+    transition: none;
+    animation: none;
+  }
+}

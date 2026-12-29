@@ -1,0 +1,14 @@
+.tech-text {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: var(--text-primary);
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.tech-text__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -1,0 +1,625 @@
+/* ============================================================================
+ * CyberGuard AI — Central Design Token System
+ * ----------------------------------------------------------------------------
+ * All color, typography, spacing, radius, shadow, border, and z-index values
+ * live here so the entire visual system can be re-themed from one file.
+ * Components MUST reference these tokens (directly via var(--...) or through
+ * Tailwind v4 utilities mapped in src/app/globals.css) — never hardcode hex.
+ * ============================================================================ */
+
+:root {
+  /* ------------------------------------------------------------------------
+   * 1. Backgrounds & Surface Tiers (Deep Navy / Obsidian Hierarchy)
+   * ------------------------------------------------------------------------ */
+  --bg-void: #03060f;
+  --bg-base: #050914;
+  --bg-elevated: #080f1f;
+  --bg-grid-line: rgba(34, 211, 238, 0.055);
+
+  --surface-1: #0b1326;
+  --surface-2: #0f1a33;
+  --surface-3: #142240;
+  --surface-glass: rgba(8, 15, 31, 0.72);
+  --surface-glass-strong: rgba(5, 9, 20, 0.88);
+  --surface-overlay: rgba(3, 6, 15, 0.82);
+
+  /* ------------------------------------------------------------------------
+   * 2. Borders & Dividers
+   * ------------------------------------------------------------------------ */
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-default: rgba(148, 163, 184, 0.2);
+  --border-strong: rgba(148, 163, 184, 0.34);
+  --border-cyan: rgba(34, 211, 238, 0.38);
+  --border-purple: rgba(168, 85, 247, 0.38);
+  --border-danger: rgba(244, 63, 94, 0.42);
+  --border-success: rgba(16, 185, 129, 0.38);
+  --border-warning: rgba(245, 158, 11, 0.38);
+
+  /* ------------------------------------------------------------------------
+   * 3. Text & Icon Colors
+   * ------------------------------------------------------------------------ */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-subtle: #475569;
+  --text-inverse: #03060f;
+  --text-link: #22d3ee;
+  --text-link-hover: #67e8f9;
+
+  /* ------------------------------------------------------------------------
+   * 4. Brand & Semantic Accents (Cyan / Electric Blue / Purple / Danger)
+   * ------------------------------------------------------------------------ */
+  /* Primary Cyan */
+  --cyan-300: #67e8f9;
+  --cyan-400: #22d3ee;
+  --cyan-500: #06b6d4;
+  --cyan-600: #0891b2;
+  --cyan-soft: rgba(34, 211, 238, 0.12);
+  --cyan-softer: rgba(34, 211, 238, 0.06);
+  --cyan-glow: rgba(34, 211, 238, 0.28);
+
+  /* Electric Accent (Blue-Indigo companion to cyan) */
+  --accent-300: #93c5fd;
+  --accent-400: #60a5fa;
+  --accent-500: #3b82f6;
+  --accent-600: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-glow: rgba(59, 130, 246, 0.28);
+
+  /* Purple (AI / Autonomous Intelligence) */
+  --purple-300: #d8b4fe;
+  --purple-400: #c084fc;
+  --purple-500: #a855f7;
+  --purple-600: #9333ea;
+  --purple-soft: rgba(168, 85, 247, 0.14);
+  --purple-glow: rgba(168, 85, 247, 0.28);
+
+  /* Danger / Critical Threat */
+  --danger-300: #fda4af;
+  --danger-400: #fb7185;
+  --danger-500: #f43f5e;
+  --danger-600: #e11d48;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+  --danger-glow: rgba(244, 63, 94, 0.3);
+
+  /* Supporting Status Colors */
+  --success-400: #34d399;
+  --success-500: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.14);
+
+  --warning-400: #fbbf24;
+  --warning-500: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+
+  /* Composite Gradients */
+  --gradient-brand: linear-gradient(135deg, var(--cyan-400) 0%, var(--accent-500) 52%, var(--purple-500) 100%);
+  --gradient-cyan-accent: linear-gradient(135deg, var(--cyan-400) 0%, var(--accent-500) 100%);
+  --gradient-surface: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
+  --gradient-hero-glow:
+    radial-gradient(ellipse 65% 50% at 50% -10%, rgba(34, 211, 238, 0.18), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 85% 15%, rgba(168, 85, 247, 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 15% 25%, rgba(59, 130, 246, 0.1), transparent 70%);
+
+  /* ------------------------------------------------------------------------
+   * 5. Typography Families, Scales, Weights & Line Heights
+   * ------------------------------------------------------------------------ */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-3xl: 1.875rem;    /* 30px */
+  --text-4xl: 2.25rem;     /* 36px */
+  --text-5xl: 3rem;        /* 48px */
+  --text-6xl: 3.75rem;     /* 60px */
+  --text-display: clamp(2.5rem, 5vw, 4.25rem);
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.08em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ------------------------------------------------------------------------
+   * 6. Spacing & Layout Dimensions
+   * ------------------------------------------------------------------------ */
+  --space-0: 0rem;
+  --space-1: 0.25rem;      /* 4px */
+  --space-2: 0.5rem;       /* 8px */
+  --space-3: 0.75rem;      /* 12px */
+  --space-4: 1rem;         /* 16px */
+  --space-5: 1.25rem;      /* 20px */
+  --space-6: 1.5rem;       /* 24px */
+  --space-8: 2rem;         /* 32px */
+  --space-10: 2.5rem;      /* 40px */
+  --space-12: 3rem;        /* 48px */
+  --space-16: 4rem;        /* 64px */
+  --space-20: 5rem;        /* 80px */
+  --space-24: 6rem;        /* 96px */
+  --space-32: 8rem;        /* 128px */
+
+  --container-sm: 40rem;     /* 640px */
+  --container-md: 48rem;     /* 768px */
+  --container-lg: 64rem;     /* 1024px */
+  --container-xl: 80rem;     /* 1280px */
+  --container-2xl: 88rem;    /* 1408px */
+  --nav-height: 4.5rem;      /* 72px */
+
+  /* ------------------------------------------------------------------------
+   * 7. Border Radii
+   * ------------------------------------------------------------------------ */
+  --radius-xs: 0.25rem;      /* 4px */
+  --radius-sm: 0.375rem;     /* 6px */
+  --radius-md: 0.5rem;       /* 8px */
+  --radius-lg: 0.75rem;      /* 12px */
+  --radius-xl: 1rem;         /* 16px */
+  --radius-2xl: 1.25rem;     /* 20px */
+  --radius-full: 9999px;
+
+  /* ------------------------------------------------------------------------
+   * 8. Shadows & Ambient Glows
+   * ------------------------------------------------------------------------ */
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 18px 42px -12px rgba(0, 0, 0, 0.7);
+  --shadow-xl: 0 28px 64px -16px rgba(0, 0, 0, 0.78);
+  --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-glow-cyan: 0 0 24px var(--cyan-glow), 0 0 1px var(--border-cyan);
+  --shadow-glow-accent: 0 0 24px var(--accent-glow), 0 0 1px var(--border-subtle);
+  --shadow-glow-purple: 0 0 24px var(--purple-glow), 0 0 1px var(--border-purple);
+  --shadow-glow-danger: 0 0 24px var(--danger-glow), 0 0 1px var(--border-danger);
+  --shadow-focus-cyan: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--cyan-400);
+
+  /* ------------------------------------------------------------------------
+   * 9. Motion & Transitions
+   * ------------------------------------------------------------------------ */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 360ms;
+
+  /* ------------------------------------------------------------------------
+   * 10. Z-Index Layers
+   * ------------------------------------------------------------------------ */
+  --z-base: 0;
+  --z-backdrop: 10;
+  --z-content: 20;
+  --z-sticky: 30;
+  --z-nav: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-popover: 70;
+  --z-tooltip: 80;
+  --z-toast: 90;
+
+  /* ------------------------------------------------------------------------
+   * 11. Phase 2 Tokens — Gauges, Chips, Stat Tiles & Check Anything Scanner
+   * ------------------------------------------------------------------------ */
+  /* Radial Score / Trust Gauge */
+  --gauge-track: rgba(148, 163, 184, 0.14);
+  --gauge-tick: rgba(148, 163, 184, 0.24);
+  --gauge-fill-start: var(--cyan-300);
+  --gauge-fill-mid: var(--accent-400);
+  --gauge-fill-end: var(--purple-400);
+  --gauge-glow: rgba(34, 211, 238, 0.34);
+
+  /* Selectable Modality Chips */
+  --chip-bg: var(--surface-1);
+  --chip-bg-hover: var(--surface-2);
+  --chip-bg-active: var(--cyan-soft);
+  --chip-border: var(--border-subtle);
+  --chip-border-hover: var(--border-default);
+  --chip-border-active: var(--border-cyan);
+  --chip-text: var(--text-secondary);
+  --chip-text-active: var(--cyan-300);
+
+  /* Mini Stat Tiles */
+  --stat-tile-bg: rgba(8, 15, 31, 0.72);
+  --stat-tile-border: var(--border-subtle);
+  --stat-tile-border-hover: var(--border-default);
+
+  /* Embedded Check Anything Scanner Bar */
+  --scanner-bg: rgba(8, 15, 31, 0.9);
+  --scanner-bg-elevated: rgba(15, 26, 51, 0.85);
+  --scanner-border: var(--border-default);
+  --scanner-border-active: var(--border-cyan);
+  --scanner-border-scanning: var(--border-purple);
+  --scanner-beam: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(34, 211, 238, 0.22) 35%,
+    rgba(168, 85, 247, 0.32) 65%,
+    transparent 100%
+  );
+  --scanner-shadow: 0 22px 60px -18px rgba(0, 0, 0, 0.82), 0 0 0 1px var(--border-subtle);
+  --scanner-shadow-active: 0 22px 60px -18px rgba(0, 0, 0, 0.85), 0 0 32px rgba(34, 211, 238, 0.16);
+
+  /* ------------------------------------------------------------------------
+   * 12. Phase 3 Tokens — Icon Boxes, Capability Grid, Flow & 12-Agent Matrix
+   * ------------------------------------------------------------------------ */
+  /* Reusable Icon Wrapper */
+  --icon-box-sm: 2rem;       /* 32px */
+  --icon-box-md: 2.5rem;     /* 40px */
+  --icon-box-lg: 3rem;       /* 48px */
+  --icon-box-radius: var(--radius-lg);
+
+  /* Capability / Core Module Cards */
+  --module-card-bg: var(--surface-1);
+  --module-card-bg-hover: var(--surface-2);
+  --module-card-border: var(--border-subtle);
+  --module-card-border-hover: var(--border-cyan);
+
+  /* 3-Step Security Check Flow */
+  --step-tile-bg: var(--surface-glass);
+  --step-tile-border: var(--border-default);
+  --step-connector-line: linear-gradient(90deg, var(--cyan-400) 0%, var(--accent-400) 50%, var(--purple-400) 100%);
+  --step-connector-line-vertical: linear-gradient(180deg, var(--cyan-400) 0%, var(--accent-400) 50%, var(--purple-400) 100%);
+  --step-number-bg: var(--surface-3);
+  --step-number-border: var(--border-cyan);
+
+  /* 12-Agent Intelligence System Showcase */
+  --agent-panel-bg: rgba(8, 15, 31, 0.84);
+  --agent-panel-border: var(--border-default);
+  --agent-row-bg: var(--surface-1);
+  --agent-row-bg-hover: var(--surface-2);
+  --agent-row-border: var(--border-subtle);
+  --agent-row-border-hover: var(--border-cyan);
+  --agent-disclaimer-bg: var(--bg-void);
+
+  /* ------------------------------------------------------------------------
+   * 13. Phase 4 Tokens — Toggles, Alerts, Browser Frame & Analytics Charts
+   * ------------------------------------------------------------------------ */
+  /* Toggle Switches */
+  --toggle-track-off: var(--surface-3);
+  --toggle-track-cyan: var(--cyan-500);
+  --toggle-track-purple: var(--purple-500);
+  --toggle-track-danger: var(--danger-500);
+  --toggle-thumb: var(--text-primary);
+  --toggle-border-off: var(--border-default);
+
+  /* Redaction Preview Tokens */
+  --redact-chip-bg: var(--purple-soft);
+  --redact-chip-border: var(--border-purple);
+  --redact-chip-text: var(--purple-300);
+  --redact-exposed-bg: var(--danger-soft);
+  --redact-exposed-border: var(--border-danger);
+  --redact-exposed-text: var(--danger-300);
+
+  /* Browser Popup Mockup Frame */
+  --browser-frame-bg: var(--bg-void);
+  --browser-chrome-bg: var(--surface-1);
+  --browser-url-bg: var(--bg-base);
+  --browser-dot-close: var(--danger-400);
+  --browser-dot-min: var(--warning-400);
+  --browser-dot-max: var(--success-400);
+
+  /* Security Analytics Dashboard & Chart Tokens */
+  --dashboard-bg: var(--bg-void);
+  --dashboard-header-bg: var(--surface-1);
+  --dashboard-border: var(--border-default);
+  --chart-grid-line: rgba(148, 163, 184, 0.12);
+  --chart-bar-primary: var(--cyan-400);
+  --chart-bar-secondary: var(--purple-500);
+  --chart-bar-danger: var(--danger-400);
+  --chart-bar-muted: rgba(34, 211, 238, 0.28);
+  --chart-trend-stroke: var(--accent-400);
+  --chart-trend-area: rgba(59, 130, 246, 0.14);
+  --chart-tooltip-bg: var(--surface-3);
+  --chart-tooltip-border: var(--border-cyan);
+
+  /* ------------------------------------------------------------------------
+   * 14. Phase 5 Tokens — Trust & Evidence Strip & Bottom CTA Banner
+   * ------------------------------------------------------------------------ */
+  /* Trust & Evidence Cards */
+  --trust-card-bg: var(--surface-1);
+  --trust-card-bg-hover: var(--surface-2);
+  --trust-card-border: var(--border-subtle);
+  --trust-card-border-hover: var(--border-default);
+
+  /* Bottom Glow-Border CTA Banner */
+  --cta-banner-bg:
+    radial-gradient(ellipse 65% 85% at 50% 0%, rgba(34, 211, 238, 0.14), transparent 65%),
+    radial-gradient(ellipse 50% 70% at 85% 100%, rgba(168, 85, 247, 0.16), transparent 65%),
+    linear-gradient(180deg, var(--surface-2) 0%, var(--bg-void) 100%);
+  --cta-banner-border-gradient: linear-gradient(
+    135deg,
+    rgba(34, 211, 238, 0.55) 0%,
+    rgba(59, 130, 246, 0.35) 50%,
+    rgba(168, 85, 247, 0.55) 100%
+  );
+  --cta-banner-shadow:
+    0 28px 72px -20px rgba(0, 0, 0, 0.85),
+    0 0 42px rgba(34, 211, 238, 0.1),
+    0 0 48px rgba(168, 85, 247, 0.08);
+
+  /* ------------------------------------------------------------------------
+   * 15. Authenticated App Shell, Severity, Progress & Skeleton Tokens
+   * ------------------------------------------------------------------------ */
+  /* Sidebar & Topbar Dimensions & Surfaces */
+  --sidebar-width: 16.5rem;            /* 264px */
+  --sidebar-width-collapsed: 4.5rem;   /* 72px */
+  --sidebar-bg: #060b18;
+  --sidebar-border: var(--border-subtle);
+  --sidebar-item-hover: rgba(148, 163, 184, 0.08);
+  --sidebar-item-active-bg: var(--cyan-soft);
+  --sidebar-item-active-border: var(--border-cyan);
+  --sidebar-item-active-text: var(--cyan-300);
+  --sidebar-section-label: var(--text-muted);
+
+  --topbar-height: 4rem;               /* 64px */
+  --topbar-bg: var(--surface-glass-strong);
+  --topbar-border: var(--border-subtle);
+
+  /* KPI Card Accent Tokens */
+  --kpi-bg: var(--surface-1);
+  --kpi-border: var(--border-subtle);
+  --kpi-border-hover: var(--border-default);
+  --kpi-accent-cyan: var(--cyan-400);
+  --kpi-accent-accent: var(--accent-400);
+  --kpi-accent-purple: var(--purple-400);
+  --kpi-accent-success: var(--success-400);
+  --kpi-accent-warning: var(--warning-400);
+  --kpi-accent-danger: var(--danger-400);
+
+  /* Alert Severity Tokens (critical / high / medium / low / info) */
+  --severity-critical-bg: rgba(244, 63, 94, 0.14);
+  --severity-critical-border: rgba(244, 63, 94, 0.45);
+  --severity-critical-text: #fda4af;
+  --severity-critical-dot: #f43f5e;
+
+  --severity-high-bg: rgba(249, 115, 22, 0.14);
+  --severity-high-border: rgba(249, 115, 22, 0.42);
+  --severity-high-text: #fdba74;
+  --severity-high-dot: #f97316;
+
+  --severity-medium-bg: rgba(245, 158, 11, 0.14);
+  --severity-medium-border: rgba(245, 158, 11, 0.4);
+  --severity-medium-text: #fcd34d;
+  --severity-medium-dot: #f59e0b;
+
+  --severity-low-bg: rgba(16, 185, 129, 0.13);
+  --severity-low-border: rgba(16, 185, 129, 0.36);
+  --severity-low-text: #6ee7b7;
+  --severity-low-dot: #10b981;
+
+  --severity-info-bg: rgba(59, 130, 246, 0.14);
+  --severity-info-border: rgba(59, 130, 246, 0.38);
+  --severity-info-text: #93c5fd;
+  --severity-info-dot: #3b82f6;
+
+  /* Agent Progress Tracker States (pending / running / complete / error / unknown) */
+  --step-state-pending-bg: var(--surface-2);
+  --step-state-pending-border: var(--border-default);
+  --step-state-pending-text: var(--text-muted);
+
+  --step-state-running-bg: var(--cyan-soft);
+  --step-state-running-border: var(--border-cyan);
+  --step-state-running-text: var(--cyan-300);
+
+  --step-state-complete-bg: var(--success-soft);
+  --step-state-complete-border: var(--border-success);
+  --step-state-complete-text: var(--success-400);
+
+  --step-state-error-bg: var(--danger-soft);
+  --step-state-error-border: var(--border-danger);
+  --step-state-error-text: var(--danger-300);
+
+  --step-state-unknown-bg: var(--warning-soft);
+  --step-state-unknown-border: var(--border-warning);
+  --step-state-unknown-text: var(--warning-400);
+
+  --step-state-skipped-bg: rgba(100, 116, 139, 0.14);
+  --step-state-skipped-border: var(--border-subtle);
+  --step-state-skipped-text: var(--text-muted);
+
+  /* Password Strength Meter Tokens */
+  --strength-weak: var(--danger-500);
+  --strength-fair: var(--warning-500);
+  --strength-good: var(--cyan-400);
+  --strength-strong: var(--success-400);
+
+  /* Skeleton Shimmer Tokens */
+  --skeleton-base: #0d162b;
+  --skeleton-highlight: rgba(148, 163, 184, 0.12);
+  --skeleton-gradient: linear-gradient(
+    90deg,
+    var(--skeleton-base) 0%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 100%
+  );
+
+  /* ------------------------------------------------------------------------
+   * 16. Auth Shell, Card, Assurance Strip & Onboarding Stepper Tokens
+   * ------------------------------------------------------------------------ */
+  --auth-shell-bg: var(--bg-void);
+  --auth-card-bg: rgba(8, 15, 31, 0.86);
+  --auth-card-border: var(--border-default);
+  --auth-card-shadow:
+    0 24px 64px -18px rgba(0, 0, 0, 0.82),
+    0 0 0 1px var(--border-subtle);
+  --auth-assurance-bg: rgba(11, 19, 38, 0.72);
+  --auth-assurance-border: var(--border-subtle);
+  --auth-stepper-track: var(--surface-3);
+  --auth-stepper-fill: linear-gradient(90deg, var(--cyan-400) 0%, var(--purple-500) 100%);
+  --auth-stepper-active-bg: var(--cyan-soft);
+  --auth-stepper-active-border: var(--border-cyan);
+  --auth-stepper-done-bg: var(--success-soft);
+  --auth-stepper-done-border: var(--border-success);
+
+  /* ------------------------------------------------------------------------
+   * 17. App Shell Dropdowns, Avatars, Tooltips & Content Surface Tokens
+   * ------------------------------------------------------------------------ */
+  --app-content-bg: var(--bg-base);
+  --app-content-max: 90rem;            /* 1440px */
+  --dropdown-bg: var(--surface-2);
+  --dropdown-border: var(--border-default);
+  --dropdown-shadow: var(--shadow-xl);
+  --nav-tooltip-bg: var(--surface-3);
+  --nav-tooltip-border: var(--border-cyan);
+  --avatar-bg: var(--cyan-soft);
+  --avatar-border: var(--border-cyan);
+  --avatar-text: var(--cyan-300);
+
+  /* ------------------------------------------------------------------------
+   * 18. Dashboard KPI Sparklines, Connection Dots, Risk/Confidence & Empty State
+   * ------------------------------------------------------------------------ */
+  --sparkline-bar: rgba(34, 211, 238, 0.34);
+  --sparkline-bar-peak: var(--cyan-400);
+  --sparkline-bar-purple: rgba(168, 85, 247, 0.42);
+  --sparkline-bar-danger: rgba(244, 63, 94, 0.48);
+  --sparkline-bar-success: rgba(16, 185, 129, 0.45);
+
+  --conn-connected: var(--success-400);
+  --conn-pending: var(--warning-400);
+  --conn-disconnected: var(--text-muted);
+  --conn-error: var(--danger-400);
+
+  --confidence-bg: var(--surface-2);
+  --confidence-border: var(--border-default);
+  --confidence-text: var(--text-secondary);
+  --confidence-high-bg: var(--accent-soft);
+  --confidence-high-border: rgba(59, 130, 246, 0.38);
+  --confidence-high-text: var(--accent-300);
+
+  --empty-state-bg: rgba(8, 15, 31, 0.6);
+  --empty-state-border: var(--border-default);
+
+  /* ------------------------------------------------------------------------
+   * 19. Universal Scan Workbench — Dropzone & Execution Tracker Tokens
+   * ------------------------------------------------------------------------ */
+  --dropzone-bg: rgba(8, 15, 31, 0.65);
+  --dropzone-bg-active: var(--cyan-softer);
+  --dropzone-border: var(--border-strong);
+  --dropzone-border-active: var(--border-cyan);
+  --dropzone-border-error: var(--border-danger);
+
+  --tracker-connector: var(--border-default);
+  --tracker-connector-active: var(--cyan-400);
+
+  /* ------------------------------------------------------------------------
+   * 20. Part 2 Scanner Primitives — Limits, Redaction Tokens, Jobs & Trust
+   * ------------------------------------------------------------------------ */
+  /* File-Limit Banners */
+  --file-limit-bg: rgba(245, 158, 11, 0.08);
+  --file-limit-border: rgba(245, 158, 11, 0.32);
+  --file-limit-text: var(--warning-400);
+
+  /* Redaction Token Highlights (PII / API Keys / Credentials) */
+  --token-pii-bg: rgba(34, 211, 238, 0.14);
+  --token-pii-border: rgba(34, 211, 238, 0.42);
+  --token-pii-text: var(--cyan-300);
+
+  --token-apikey-bg: rgba(168, 85, 247, 0.16);
+  --token-apikey-border: rgba(168, 85, 247, 0.44);
+  --token-apikey-text: var(--purple-300);
+
+  --token-credential-bg: rgba(244, 63, 94, 0.15);
+  --token-credential-border: rgba(244, 63, 94, 0.45);
+  --token-credential-text: var(--danger-300);
+
+  /* Policy Comparison Badges */
+  --policy-pass-bg: var(--success-soft);
+  --policy-pass-border: var(--border-success);
+  --policy-pass-text: var(--success-400);
+
+  --policy-warn-bg: var(--warning-soft);
+  --policy-warn-border: var(--border-warning);
+  --policy-warn-text: var(--warning-400);
+
+  --policy-block-bg: var(--danger-soft);
+  --policy-block-border: var(--border-danger);
+  --policy-block-text: var(--danger-300);
+
+  /* Async Task-Progress Tracks (polling / sse / websocket) */
+  --job-track-bg: var(--surface-3);
+  --job-fill-polling: var(--accent-400);
+  --job-fill-sse: var(--cyan-400);
+  --job-fill-websocket: var(--purple-400);
+  --job-transport-bg: var(--surface-2);
+  --job-transport-border: var(--border-default);
+
+  /* Explicit Trust / Evidence Status Indicators */
+  --trust-unknown-bg: rgba(245, 158, 11, 0.13);
+  --trust-unknown-border: rgba(245, 158, 11, 0.4);
+  --trust-unknown-text: var(--warning-400);
+
+  --trust-unverified-bg: rgba(148, 163, 184, 0.14);
+  --trust-unverified-border: var(--border-strong);
+  --trust-unverified-text: var(--text-secondary);
+
+  --trust-evidence-bg: rgba(59, 130, 246, 0.14);
+  --trust-evidence-border: rgba(59, 130, 246, 0.38);
+  --trust-evidence-text: var(--accent-300);
+
+  --trust-verified-bg: var(--success-soft);
+  --trust-verified-border: var(--border-success);
+  --trust-verified-text: var(--success-400);
+
+  /* ------------------------------------------------------------------------
+   * 21. Website & Media Scanner Specific Surface Tokens
+   * ------------------------------------------------------------------------ */
+  --redirect-hop-bg: var(--bg-elevated);
+  --redirect-hop-border: var(--border-subtle);
+  --redirect-hop-flagged-bg: var(--danger-soft);
+  --redirect-hop-flagged-border: var(--border-danger);
+  --safer-alt-bg: var(--success-soft);
+  --safer-alt-border: var(--border-success);
+  --safer-alt-text: var(--success-400);
+
+  /* ------------------------------------------------------------------------
+   * 22. Part 3 Tokens — Reports, Playbooks, Modals, Charts & Retry Banners
+   * ------------------------------------------------------------------------ */
+  /* Report Severity / Confidence / Unknown Panels */
+  --report-panel-bg: var(--surface-1);
+  --report-panel-border: var(--border-default);
+  --report-evidence-bg: var(--bg-elevated);
+  --report-unknown-bg: rgba(245, 158, 11, 0.09);
+  --report-unknown-border: rgba(245, 158, 11, 0.36);
+
+  /* Multi-Series Chart Palette Tokens */
+  --chart-series-1: var(--cyan-400);
+  --chart-series-2: var(--purple-400);
+  --chart-series-3: var(--accent-400);
+  --chart-series-4: var(--warning-400);
+  --chart-series-5: var(--danger-400);
+
+  /* Incident Playbook Step States */
+  --playbook-todo-bg: var(--surface-2);
+  --playbook-todo-border: var(--border-default);
+  --playbook-todo-text: var(--text-secondary);
+
+  --playbook-done-bg: var(--success-soft);
+  --playbook-done-border: var(--border-success);
+  --playbook-done-text: var(--success-400);
+
+  --playbook-blocked-bg: var(--danger-soft);
+  --playbook-blocked-border: var(--border-danger);
+  --playbook-blocked-text: var(--danger-300);
+
+  /* Destructive Confirmation Modal */
+  --modal-backdrop: rgba(3, 6, 15, 0.84);
+  --modal-bg: var(--surface-1);
+  --modal-border: var(--border-strong);
+  --modal-danger-surface: rgba(244, 63, 94, 0.08);
+  --modal-shadow: var(--shadow-xl);
+
+  /* Retry & Offline Error Banners */
+  --error-banner-bg: var(--danger-soft);
+  --error-banner-border: var(--border-danger);
+  --offline-banner-bg: var(--warning-soft);
+  --offline-banner-border: var(--border-warning);
+}

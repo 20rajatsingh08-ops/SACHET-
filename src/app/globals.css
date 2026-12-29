@@ -1,0 +1,719 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* ----------------------------------------------------------------------------
+ * Tailwind v4 Theme Bridge
+ * Maps utility classes directly to CSS :root variables in src/styles/tokens.css
+ * so zero hex values are ever needed inside component files.
+ * ---------------------------------------------------------------------------- */
+@theme inline {
+  /* Backgrounds & Surfaces */
+  --color-bg-void: var(--bg-void);
+  --color-bg-base: var(--bg-base);
+  --color-bg-elevated: var(--bg-elevated);
+
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-glass: var(--surface-glass);
+  --color-surface-glass-strong: var(--surface-glass-strong);
+  --color-surface-overlay: var(--surface-overlay);
+
+  /* Borders */
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-cyan: var(--border-cyan);
+  --color-border-purple: var(--border-purple);
+  --color-border-danger: var(--border-danger);
+  --color-border-success: var(--border-success);
+  --color-border-warning: var(--border-warning);
+
+  /* Text */
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-text-inverse: var(--text-inverse);
+  --color-text-link: var(--text-link);
+  --color-text-link-hover: var(--text-link-hover);
+
+  /* Brand & Semantic Accents */
+  --color-cyan-300: var(--cyan-300);
+  --color-cyan-400: var(--cyan-400);
+  --color-cyan-500: var(--cyan-500);
+  --color-cyan-600: var(--cyan-600);
+  --color-cyan-soft: var(--cyan-soft);
+  --color-cyan-softer: var(--cyan-softer);
+
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-purple-300: var(--purple-300);
+  --color-purple-400: var(--purple-400);
+  --color-purple-500: var(--purple-500);
+  --color-purple-600: var(--purple-600);
+  --color-purple-soft: var(--purple-soft);
+
+  --color-danger-300: var(--danger-300);
+  --color-danger-400: var(--danger-400);
+  --color-danger-500: var(--danger-500);
+  --color-danger-600: var(--danger-600);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-success-400: var(--success-400);
+  --color-success-500: var(--success-500);
+  --color-success-soft: var(--success-soft);
+
+  --color-warning-400: var(--warning-400);
+  --color-warning-500: var(--warning-500);
+  --color-warning-soft: var(--warning-soft);
+
+  /* Typography */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  /* Radii */
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-full: var(--radius-full);
+
+  /* Shadows */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-glow-cyan: var(--shadow-glow-cyan);
+  --shadow-glow-accent: var(--shadow-glow-accent);
+  --shadow-glow-purple: var(--shadow-glow-purple);
+  --shadow-glow-danger: var(--shadow-glow-danger);
+  --shadow-focus-cyan: var(--shadow-focus-cyan);
+
+  /* Z-Index */
+  --z-index-base: var(--z-base);
+  --z-index-backdrop: var(--z-backdrop);
+  --z-index-content: var(--z-content);
+  --z-index-sticky: var(--z-sticky);
+  --z-index-nav: var(--z-nav);
+  --z-index-drawer: var(--z-drawer);
+  --z-index-modal: var(--z-modal);
+  --z-index-popover: var(--z-popover);
+  --z-index-tooltip: var(--z-tooltip);
+  --z-index-toast: var(--z-toast);
+}
+
+/* ----------------------------------------------------------------------------
+ * Base Document & Utility Surfaces
+ * ---------------------------------------------------------------------------- */
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: var(--cyan-soft);
+  color: var(--cyan-300);
+}
+
+/* Reusable token-backed cyber visual utilities */
+.bg-hero-glow {
+  background-image: var(--gradient-hero-glow);
+}
+
+.bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+
+.bg-gradient-cyan-accent {
+  background-image: var(--gradient-cyan-accent);
+}
+
+.text-gradient-brand {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.glass-panel {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-top);
+}
+
+.glass-nav {
+  background-color: var(--surface-glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  box-shadow: var(--shadow-focus-cyan);
+  border-color: var(--border-cyan);
+}
+
+/* Phase 2 token-backed scanner, chip, and gauge helpers */
+.scanner-shell {
+  background-color: var(--scanner-bg);
+  border: 1px solid var(--scanner-border);
+  box-shadow: var(--scanner-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.scanner-shell-active {
+  border-color: var(--scanner-border-active);
+  box-shadow: var(--scanner-shadow-active);
+}
+
+.scanner-shell-scanning {
+  border-color: var(--scanner-border-scanning);
+  box-shadow: var(--scanner-shadow-active);
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-scan-sweep {
+  background-image: var(--scanner-beam);
+  animation: scan-sweep 1.6s var(--ease-standard) infinite;
+}
+
+.stat-tile {
+  background-color: var(--stat-tile-bg);
+  border: 1px solid var(--stat-tile-border);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+.stat-tile:hover {
+  border-color: var(--stat-tile-border-hover);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scan-sweep {
+    animation: none;
+  }
+}
+
+/* Phase 3 token-backed capability cards, flow connectors & agent matrix */
+.module-card {
+  background-color: var(--module-card-bg);
+  border: 1px solid var(--module-card-border);
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.module-card:hover {
+  background-color: var(--module-card-bg-hover);
+  border-color: var(--module-card-border-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.step-tile {
+  background-color: var(--step-tile-bg);
+  border: 1px solid var(--step-tile-border);
+  box-shadow: var(--shadow-inset-top), var(--shadow-md);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.step-connector-h {
+  background-image: var(--step-connector-line);
+}
+
+.step-connector-v {
+  background-image: var(--step-connector-line-vertical);
+}
+
+.agent-system-panel {
+  background-color: var(--agent-panel-bg);
+  border: 1px solid var(--agent-panel-border);
+  box-shadow: var(--shadow-inset-top), var(--shadow-xl);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.agent-row {
+  background-color: var(--agent-row-bg);
+  border: 1px solid var(--agent-row-border);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.agent-row:hover {
+  background-color: var(--agent-row-bg-hover);
+  border-color: var(--agent-row-border-hover);
+  transform: translateY(-1px);
+}
+
+.agent-disclaimer-bar {
+  background-color: var(--agent-disclaimer-bg);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Phase 4 token-backed browser frame, redaction pills & dashboard frame */
+.browser-frame {
+  background-color: var(--browser-frame-bg);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-xl);
+}
+
+.browser-chrome {
+  background-color: var(--browser-chrome-bg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.browser-url-bar {
+  background-color: var(--browser-url-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.dashboard-frame {
+  background-color: var(--dashboard-bg);
+  border: 1px solid var(--dashboard-border);
+  box-shadow: var(--shadow-inset-top), var(--shadow-xl);
+}
+
+.dashboard-header {
+  background-color: var(--dashboard-header-bg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.redact-pill-masked {
+  background-color: var(--redact-chip-bg);
+  border: 1px solid var(--redact-chip-border);
+  color: var(--redact-chip-text);
+}
+
+.redact-pill-exposed {
+  background-color: var(--redact-exposed-bg);
+  border: 1px solid var(--redact-exposed-border);
+  color: var(--redact-exposed-text);
+}
+
+/* Phase 5 token-backed trust cards, glow-border CTA banner & skip link */
+.trust-card {
+  background-color: var(--trust-card-bg);
+  border: 1px solid var(--trust-card-border);
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+.trust-card:hover {
+  background-color: var(--trust-card-bg-hover);
+  border-color: var(--trust-card-border-hover);
+  transform: translateY(-2px);
+}
+
+.cta-banner-frame {
+  background-image: var(--cta-banner-border-gradient);
+  box-shadow: var(--cta-banner-shadow);
+  padding: 1px;
+}
+
+.cta-banner-inner {
+  background-image: var(--cta-banner-bg);
+}
+
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: var(--z-toast);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-cyan);
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+  padding: 0.625rem 1rem;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-glow-cyan);
+  transition: top var(--duration-fast) var(--ease-standard);
+}
+
+.skip-link:focus {
+  top: 1rem;
+  outline: none;
+}
+
+/* App Shell, Severity & Skeleton Shimmer Utilities */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: var(--skeleton-base);
+  background-image: var(--skeleton-gradient);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s linear infinite;
+}
+
+.severity-critical {
+  background-color: var(--severity-critical-bg);
+  border-color: var(--severity-critical-border);
+  color: var(--severity-critical-text);
+}
+
+.severity-high {
+  background-color: var(--severity-high-bg);
+  border-color: var(--severity-high-border);
+  color: var(--severity-high-text);
+}
+
+.severity-medium {
+  background-color: var(--severity-medium-bg);
+  border-color: var(--severity-medium-border);
+  color: var(--severity-medium-text);
+}
+
+.severity-low {
+  background-color: var(--severity-low-bg);
+  border-color: var(--severity-low-border);
+  color: var(--severity-low-text);
+}
+
+.severity-info {
+  background-color: var(--severity-info-bg);
+  border-color: var(--severity-info-border);
+  color: var(--severity-info-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
+/* Auth Shell, Card & Onboarding Stepper Utilities */
+.auth-shell {
+  background-color: var(--auth-shell-bg);
+}
+
+.auth-card {
+  background-color: var(--auth-card-bg);
+  border: 1px solid var(--auth-card-border);
+  box-shadow: var(--shadow-inset-top), var(--auth-card-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.auth-assurance-strip {
+  background-color: var(--auth-assurance-bg);
+  border: 1px solid var(--auth-assurance-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.stepper-fill {
+  background-image: var(--auth-stepper-fill);
+}
+
+/* App Shell Dropdown, Sidebar & Topbar Utilities */
+.app-sidebar {
+  background-color: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+.app-topbar {
+  height: var(--topbar-height);
+  background-color: var(--topbar-bg);
+  border-bottom: 1px solid var(--topbar-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.app-dropdown {
+  background-color: var(--dropdown-bg);
+  border: 1px solid var(--dropdown-border);
+  box-shadow: var(--dropdown-shadow);
+}
+
+.app-nav-tooltip {
+  background-color: var(--nav-tooltip-bg);
+  border: 1px solid var(--nav-tooltip-border);
+  box-shadow: var(--shadow-md);
+}
+
+/* Dashboard KPI Card, Empty State & Confidence Pills */
+.kpi-card {
+  background-color: var(--kpi-bg);
+  border: 1px solid var(--kpi-border);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.kpi-card:hover {
+  border-color: var(--kpi-border-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.empty-state-card {
+  background-color: var(--empty-state-bg);
+  border: 1px dashed var(--empty-state-border);
+}
+
+.confidence-pill {
+  background-color: var(--confidence-bg);
+  border-color: var(--confidence-border);
+  color: var(--confidence-text);
+}
+
+.confidence-pill-high {
+  background-color: var(--confidence-high-bg);
+  border-color: var(--confidence-high-border);
+  color: var(--confidence-high-text);
+}
+
+/* Scan Workbench Dropzone & Tracker Step State Classes */
+.dropzone-surface {
+  background-color: var(--dropzone-bg);
+  border: 1.5px dashed var(--dropzone-border);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.dropzone-surface:hover,
+.dropzone-surface-active {
+  background-color: var(--dropzone-bg-active);
+  border-color: var(--dropzone-border-active);
+  box-shadow: var(--shadow-focus-cyan);
+}
+
+.dropzone-surface-error {
+  border-color: var(--dropzone-border-error);
+}
+
+.step-state-pending {
+  background-color: var(--step-state-pending-bg);
+  border-color: var(--step-state-pending-border);
+  color: var(--step-state-pending-text);
+}
+
+.step-state-running {
+  background-color: var(--step-state-running-bg);
+  border-color: var(--step-state-running-border);
+  color: var(--step-state-running-text);
+}
+
+.step-state-complete {
+  background-color: var(--step-state-complete-bg);
+  border-color: var(--step-state-complete-border);
+  color: var(--step-state-complete-text);
+}
+
+.step-state-skipped {
+  background-color: var(--step-state-skipped-bg);
+  border-color: var(--step-state-skipped-border);
+  color: var(--step-state-skipped-text);
+}
+
+.step-state-error {
+  background-color: var(--step-state-error-bg);
+  border-color: var(--step-state-error-border);
+  color: var(--step-state-error-text);
+}
+
+.step-state-unknown {
+  background-color: var(--step-state-unknown-bg);
+  border-color: var(--step-state-unknown-border);
+  color: var(--step-state-unknown-text);
+}
+
+/* Part 2 Scanner Primitives — Limits, Redaction Tokens, Trust & Job Progress */
+.file-limit-banner {
+  background-color: var(--file-limit-bg);
+  border: 1px solid var(--file-limit-border);
+  color: var(--file-limit-text);
+}
+
+.redaction-token-pii {
+  background-color: var(--token-pii-bg);
+  border: 1px solid var(--token-pii-border);
+  color: var(--token-pii-text);
+}
+
+.redaction-token-apikey {
+  background-color: var(--token-apikey-bg);
+  border: 1px solid var(--token-apikey-border);
+  color: var(--token-apikey-text);
+}
+
+.redaction-token-credential {
+  background-color: var(--token-credential-bg);
+  border: 1px solid var(--token-credential-border);
+  color: var(--token-credential-text);
+}
+
+.policy-badge-pass {
+  background-color: var(--policy-pass-bg);
+  border-color: var(--policy-pass-border);
+  color: var(--policy-pass-text);
+}
+
+.policy-badge-warn {
+  background-color: var(--policy-warn-bg);
+  border-color: var(--policy-warn-border);
+  color: var(--policy-warn-text);
+}
+
+.policy-badge-block {
+  background-color: var(--policy-block-bg);
+  border-color: var(--policy-block-border);
+  color: var(--policy-block-text);
+}
+
+.trust-status-unknown {
+  background-color: var(--trust-unknown-bg);
+  border-color: var(--trust-unknown-border);
+  color: var(--trust-unknown-text);
+}
+
+.trust-status-unverified {
+  background-color: var(--trust-unverified-bg);
+  border-color: var(--trust-unverified-border);
+  color: var(--trust-unverified-text);
+}
+
+.trust-status-evidence-only {
+  background-color: var(--trust-evidence-bg);
+  border-color: var(--trust-evidence-border);
+  color: var(--trust-evidence-text);
+}
+
+.trust-status-verified {
+  background-color: var(--trust-verified-bg);
+  border-color: var(--trust-verified-border);
+  color: var(--trust-verified-text);
+}
+
+.job-fill-polling {
+  background-color: var(--job-fill-polling);
+}
+
+.job-fill-sse {
+  background-color: var(--job-fill-sse);
+}
+
+.job-fill-websocket {
+  background-color: var(--job-fill-websocket);
+}
+
+.redirect-hop {
+  background-color: var(--redirect-hop-bg);
+  border: 1px solid var(--redirect-hop-border);
+}
+
+.redirect-hop-flagged {
+  background-color: var(--redirect-hop-flagged-bg);
+  border: 1px solid var(--redirect-hop-flagged-border);
+}
+
+.safer-alt-card {
+  background-color: var(--safer-alt-bg);
+  border: 1px solid var(--safer-alt-border);
+}
+
+/* Part 3 Report, Playbook, Modal & Error Banner Utilities */
+.report-panel {
+  background-color: var(--report-panel-bg);
+  border: 1px solid var(--report-panel-border);
+}
+
+.report-unknown-panel {
+  background-color: var(--report-unknown-bg);
+  border: 1px solid var(--report-unknown-border);
+}
+
+.playbook-todo {
+  background-color: var(--playbook-todo-bg);
+  border-color: var(--playbook-todo-border);
+  color: var(--playbook-todo-text);
+}
+
+.playbook-done {
+  background-color: var(--playbook-done-bg);
+  border-color: var(--playbook-done-border);
+  color: var(--playbook-done-text);
+}
+
+.playbook-blocked {
+  background-color: var(--playbook-blocked-bg);
+  border-color: var(--playbook-blocked-border);
+  color: var(--playbook-blocked-text);
+}
+
+.modal-backdrop {
+  background-color: var(--modal-backdrop);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-panel {
+  background-color: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  box-shadow: var(--modal-shadow);
+}
+
+.error-banner {
+  background-color: var(--error-banner-bg);
+  border: 1px solid var(--error-banner-border);
+}
+
+.offline-banner {
+  background-color: var(--offline-banner-bg);
+  border: 1px solid var(--offline-banner-border);
+}

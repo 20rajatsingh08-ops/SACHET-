@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "CyberGuard AI Companion",
+  "version": "0.1.0",
+  "description": "Privacy-first URL lookalike & phishing guard. Zero password or form-value collection.",
+  "permissions": ["activeTab", "storage", "declarativeNetRequest"],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "CyberGuard AI"
+  }
+}

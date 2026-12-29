@@ -1,0 +1,156 @@
+/* Scoped SACHET custom cursor — strictly token-driven, zero hardcoded hex */
+
+@media (hover: hover) and (pointer: fine) {
+  html.sachet-cursor-active body {
+    cursor: none;
+  }
+
+  html.sachet-cursor-active a,
+  html.sachet-cursor-active button,
+  html.sachet-cursor-active [role='button'],
+  html.sachet-cursor-active summary {
+    cursor: none;
+  }
+
+  /* Never hide native cursor on text inputs, textareas, selects, or editable areas */
+  html.sachet-cursor-active input,
+  html.sachet-cursor-active textarea,
+  html.sachet-cursor-active [contenteditable='true'],
+  html.sachet-cursor-active [data-native-cursor='true'] {
+    cursor: text;
+  }
+
+  html.sachet-cursor-active select {
+    cursor: pointer;
+  }
+}
+
+.sachet-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.sachet-cursor[data-visible='true'] {
+  opacity: 1;
+}
+
+.sachet-cursor[data-native='true'] {
+  opacity: 0;
+}
+
+.sachet-cursor__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+/* Hotspot offsets per state */
+.sachet-cursor[data-state='default'] .sachet-cursor__inner {
+  width: 28px;
+  height: 28px;
+  transform: translate(-2px, -2px);
+}
+
+.sachet-cursor[data-state='hover'] .sachet-cursor__inner {
+  width: 32px;
+  height: 32px;
+  transform: translate(-16px, -16px);
+}
+
+.sachet-cursor[data-state='processing'] .sachet-cursor__inner {
+  width: 32px;
+  height: 32px;
+  transform: translate(-16px, -16px);
+}
+
+.sachet-cursor[data-state='threat'] .sachet-cursor__inner,
+.sachet-cursor[data-state='success'] .sachet-cursor__inner {
+  width: 30px;
+  height: 30px;
+  transform: translate(-15px, -15px);
+}
+
+/* Subtle press compression */
+.sachet-cursor[data-pressed='true'][data-state='default'] .sachet-cursor__inner {
+  transform: translate(-2px, -2px) scale(0.9);
+}
+
+.sachet-cursor[data-pressed='true'][data-state='hover'] .sachet-cursor__inner {
+  transform: translate(-16px, -16px) scale(0.88);
+}
+
+.sachet-cursor[data-pressed='true'][data-state='processing'] .sachet-cursor__inner {
+  transform: translate(-16px, -16px) scale(0.92);
+}
+
+.sachet-cursor[data-pressed='true'][data-state='threat'] .sachet-cursor__inner,
+.sachet-cursor[data-pressed='true'][data-state='success'] .sachet-cursor__inner {
+  transform: translate(-15px, -15px) scale(0.9);
+}
+
+/* Only show the glyph matching the current state */
+.sachet-cursor__glyph {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.sachet-cursor[data-state='default'] .sachet-cursor__glyph--default,
+.sachet-cursor[data-state='hover'] .sachet-cursor__glyph--hover,
+.sachet-cursor[data-state='processing'] .sachet-cursor__glyph--processing,
+.sachet-cursor[data-state='threat'] .sachet-cursor__glyph--threat,
+.sachet-cursor[data-state='success'] .sachet-cursor__glyph--success {
+  display: block;
+}
+
+.sachet-cursor__hover-ring {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--cyan-400);
+  background: var(--cyan-soft);
+  box-shadow: var(--shadow-sm);
+  animation: sachet-cursor-pulse 1.4s ease-in-out infinite;
+}
+
+.sachet-cursor__spin-ring {
+  transform-origin: center center;
+  animation: sachet-cursor-spin 0.9s linear infinite;
+}
+
+@keyframes sachet-cursor-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sachet-cursor-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.72;
+  }
+}
+
+/* Completely disable on touch/coarse devices or reduced motion */
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .sachet-cursor {
+    display: none !important;
+  }
+}

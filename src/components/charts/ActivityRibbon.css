@@ -1,0 +1,151 @@
+.activity-ribbon {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.activity-ribbon__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.activity-ribbon__title {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.activity-ribbon__readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.activity-ribbon__digits {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.activity-ribbon__digit-slot {
+  position: relative;
+  display: inline-block;
+  height: 1.15em;
+  width: 0.62em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.activity-ribbon__digit-rail {
+  display: flex;
+  flex-direction: column;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.activity-ribbon__digit-rail > span {
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+.activity-ribbon__unit {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.activity-ribbon__stage {
+  position: relative;
+  width: 100%;
+  border-radius: 0.75rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  padding: 0.75rem 0.5rem 2rem;
+  outline: none;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.activity-ribbon__stage:focus-visible {
+  border-color: var(--border-cyan);
+  box-shadow: 0 0 0 2px var(--cyan-soft);
+}
+
+.activity-ribbon__svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.activity-ribbon__hairline {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.activity-ribbon__marker-glow {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.activity-ribbon__marker-core {
+  stroke: var(--bg-base);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.activity-ribbon__stamp {
+  position: absolute;
+  bottom: 0.45rem;
+  transform: translateX(-50%);
+  padding: 0.125rem 0.45rem;
+  border-radius: 0.375rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.activity-ribbon__axis {
+  position: relative;
+  height: 1.25rem;
+  margin-top: -1.65rem;
+  margin-bottom: 0.25rem;
+  padding: 0 0.5rem;
+  pointer-events: none;
+}
+
+.activity-ribbon__axis-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: opacity 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-ribbon__digit-rail {
+    transition: none;
+  }
+}
