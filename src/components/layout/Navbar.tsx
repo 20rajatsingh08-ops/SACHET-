@@ -140,7 +140,7 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "fixed top-0 right-0 left-0 z-50 w-full overflow-visible transition-colors duration-200 backdrop-blur-md",
+        "fixed top-0 right-0 left-0 z-50 w-full overflow-x-clip transition-colors duration-200 backdrop-blur-md",
         scrolled ? "bg-bg-base/85 shadow-md" : "bg-bg-base/60"
       )}
     >
@@ -160,7 +160,7 @@ export function Navbar() {
 
           {/* Single-Row Horizontally Scrollable Nav Links (Mobile / Tablet) */}
           <div
-            className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto scroll-smooth pr-4 lg:hidden"
+            className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden scroll-smooth touch-pan-x pr-4 lg:hidden"
             style={{ WebkitOverflowScrolling: "touch" }}
           >
             {navItems.map((item, idx) => {
@@ -185,7 +185,7 @@ export function Navbar() {
                   }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-ring",
+                    "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-ring",
                     isActive
                       ? "border-border-cyan bg-cyan-soft text-cyan-300"
                       : "border-border-subtle bg-surface-1/70 text-text-secondary hover:border-border-cyan hover:text-text-primary"
@@ -203,15 +203,16 @@ export function Navbar() {
           </div>
 
           {/* Desktop Navigation Links with GooeyNav */}
-          <GooeyNav
-            items={navItems}
-            activeIndex={activeNavIndex}
-            frame={false}
-            color="var(--text-secondary)"
-            activeTextColor="var(--text-primary)"
-            onChange={(_idx, item) => handleNavItemClick(item)}
-            className="hidden lg:inline-flex"
-          />
+          <div className="hidden lg:inline-flex">
+            <GooeyNav
+              items={navItems}
+              activeIndex={activeNavIndex}
+              frame={false}
+              color="var(--text-secondary)"
+              activeTextColor="var(--text-primary)"
+              onChange={(_idx, item) => handleNavItemClick(item)}
+            />
+          </div>
 
           {/* Desktop Actions */}
           <div className="hidden items-center gap-2.5 lg:flex">
