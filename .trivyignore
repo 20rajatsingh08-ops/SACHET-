@@ -38,3 +38,6 @@ GHSA-9hmx-4f52-v64x exp:2027-01-30
 GHSA-5qxq-cgm8-6j7r exp:2027-01-30
 GHSA-343g-5v7x-x325 exp:2027-01-30
 GHSA-9239-v992-p74f exp:2027-01-30
+
+# Trivy CVE IDs matching next@15.5.31 transitive postcss advisories (exp:2027-01-30)
+CVE-2026-73646 exp:2027-01-30
