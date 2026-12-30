@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -83,19 +83,110 @@ export function DocsPortal() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeId, setActiveId] = useState<string>(DOC_CHAPTERS[0]?.id ?? 'getting-started');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [footerVisible, setFooterVisible] = useState(false);
+  const docsBodyRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLElement>(null);
 
+  // Scroll-clamped desktop sidebar:
+  // - Above docs body: static in-flow aligned with 01 Getting Started (never over hero)
+  // - Inside docs body: fixed below navbar with maxHeight clamped above footer
+  // - At footer (availableHeight <= 140): smoothly hidden (opacity-0 pointer-events-none)
   useEffect(() => {
-    const footer = document.querySelector('footer');
-    if (!footer) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setFooterVisible(entries.some((entry) => entry.isIntersecting));
-      },
-      { threshold: 0.02 }
-    );
-    observer.observe(footer);
-    return () => observer.disconnect();
+    let rafId = 0;
+
+    const updateRail = () => {
+      rafId = 0;
+      const bodyEl = docsBodyRef.current;
+      const railEl = railRef.current;
+      if (!bodyEl || !railEl) return;
+
+      if (window.innerWidth < 1024) {
+        railEl.style.position = '';
+        railEl.style.top = '';
+        railEl.style.left = '';
+        railEl.style.width = '';
+        railEl.style.maxHeight = '';
+        railEl.style.opacity = '';
+        railEl.style.pointerEvents = '';
+        return;
+      }
+
+      const headerEl = document.querySelector('header');
+      const footerEl = document.querySelector('footer');
+      const rootNavRaw = getComputedStyle(document.documentElement)
+        .getPropertyValue('--nav-height')
+        .trim();
+      const parsedNav = parseFloat(rootNavRaw);
+      const fallbackNav = Number.isFinite(parsedNav)
+        ? rootNavRaw.endsWith('rem')
+          ? parsedNav * 16
+          : parsedNav
+        : 72;
+      const navHeight = headerEl
+        ? Math.max(headerEl.getBoundingClientRect().height, fallbackNav)
+        : fallbackNav;
+
+      const bodyRect = bodyEl.getBoundingClientRect();
+      const footerRect = footerEl?.getBoundingClientRect();
+      const railTop = navHeight + 24;
+      const footerTop = footerRect ? footerRect.top : window.innerHeight;
+      const availableHeight = Math.max(0, footerTop - railTop - 24);
+      const maxHeight = Math.min(
+        window.innerHeight - railTop - 24,
+        availableHeight
+      );
+
+      if (bodyRect.top > railTop - 12) {
+        // Top state: anchored cleanly inside docs column, never over hero
+        railEl.style.position = 'static';
+        railEl.style.top = '';
+        railEl.style.left = '';
+        railEl.style.width = '100%';
+        railEl.style.maxHeight = `${Math.max(240, Math.round(window.innerHeight - bodyRect.top - 24))}px`;
+        railEl.style.opacity = '1';
+        railEl.style.pointerEvents = 'auto';
+      } else if (availableHeight > 140) {
+        // Middle state: fixed pinned rail clamped cleanly above footer
+        railEl.style.position = 'fixed';
+        railEl.style.top = `${Math.round(railTop)}px`;
+        railEl.style.left = `${Math.round(bodyRect.left)}px`;
+        railEl.style.width = '16.5rem';
+        railEl.style.maxHeight = `${Math.round(maxHeight)}px`;
+        railEl.style.opacity = '1';
+        railEl.style.pointerEvents = 'auto';
+      } else {
+        // Bottom state: footer reached, fade out cleanly so it never overlaps footer
+        railEl.style.position = 'fixed';
+        railEl.style.top = `${Math.round(railTop)}px`;
+        railEl.style.left = `${Math.round(bodyRect.left)}px`;
+        railEl.style.width = '16.5rem';
+        railEl.style.maxHeight = `${Math.round(Math.max(0, maxHeight))}px`;
+        railEl.style.opacity = '0';
+        railEl.style.pointerEvents = 'none';
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateRail);
+    };
+
+    updateRail();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    const footerEl = document.querySelector('footer');
+    const footerObs =
+      footerEl && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(() => scheduleUpdate(), { threshold: [0, 0.05, 0.2] })
+        : null;
+    if (footerEl) footerObs?.observe(footerEl);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      footerObs?.disconnect();
+    };
   }, []);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -270,14 +361,17 @@ export function DocsPortal() {
       </div>
 
       {/* Main two-column layout */}
-      <div className="grid grid-cols-1 gap-8 overflow-visible lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        {/* Bounded sticky left TOC rail (desktop) */}
-        <aside
-          className={`no-scrollbar hidden transition-opacity duration-150 lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:block lg:max-h-[calc(100vh-var(--nav-height)-2.5rem)] lg:self-start lg:overflow-y-auto ${
-            footerVisible ? 'lg:pointer-events-none lg:opacity-0' : 'lg:opacity-100'
-          }`}
-        >
-          <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-glass/65 p-4 backdrop-blur-md">
+      <div
+        ref={docsBodyRef}
+        className="relative grid grid-cols-1 gap-8 overflow-visible lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start lg:gap-10"
+      >
+        {/* Reserved left column spacer + scroll-clamped desktop rail */}
+        <div className="hidden lg:block lg:w-[16.5rem]">
+          <aside
+            ref={railRef}
+            className="no-scrollbar z-20 w-[16.5rem] overflow-y-auto transition-opacity duration-150"
+          >
+            <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-glass/65 p-4 backdrop-blur-md">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
@@ -352,10 +446,11 @@ export function DocsPortal() {
               </button>
             </div>
           </div>
-        </aside>
+          </aside>
+        </div>
 
         {/* Documentation chapters */}
-        <div className="flex min-w-0 flex-col gap-10 overflow-visible">
+        <div className="flex min-w-0 flex-col gap-10 overflow-visible lg:col-start-2">
           {filteredChapters.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-border-subtle bg-surface-glass/50 p-10 text-center backdrop-blur-md">
               <p className="text-sm font-medium text-text-primary">
