@@ -256,10 +256,10 @@ export function DocsPortal() {
       </div>
 
       {/* Main two-column layout */}
-      <div className="grid grid-cols-1 gap-8 overflow-visible lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:gap-10">
+      <div className="grid grid-cols-1 gap-8 overflow-visible lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start lg:gap-10">
         {/* Sticky left TOC rail (desktop) */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-[calc(var(--nav-height)+1.5rem)] flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-glass/55 p-4 backdrop-blur-md">
+        <aside className="hidden lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto no-scrollbar">
+          <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-glass/55 p-4 backdrop-blur-md">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"

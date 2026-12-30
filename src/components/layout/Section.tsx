@@ -81,7 +81,7 @@ export function Section({
   return (
     <section
       className={cn(
-        "relative scroll-mt-[var(--nav-height)] overflow-hidden",
+        "relative scroll-mt-[var(--nav-height)] overflow-x-clip",
         SPACING_CLASSES[spacing],
         SURFACE_CLASSES[surface],
         className
