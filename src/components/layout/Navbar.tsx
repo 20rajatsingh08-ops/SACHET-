@@ -140,14 +140,14 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full overflow-visible transition-all duration-200 backdrop-blur-md",
+        "fixed top-0 right-0 left-0 z-50 w-full overflow-visible transition-colors duration-200 backdrop-blur-md",
         scrolled ? "bg-bg-base/85 shadow-md" : "bg-bg-base/60"
       )}
     >
       <Container>
         <nav
           aria-label="Primary navigation"
-          className="flex h-[var(--nav-height)] items-center justify-between gap-4 overflow-visible"
+          className="flex h-[var(--nav-height)] items-center gap-3 overflow-visible lg:justify-between lg:gap-4"
         >
           {/* Brand Mark */}
           <Link
@@ -157,6 +157,50 @@ export function Navbar() {
           >
             <BrandMark size="md" />
           </Link>
+
+          {/* Single-Row Horizontally Scrollable Nav Links (Mobile / Tablet) */}
+          <div
+            className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto scroll-smooth pr-4 lg:hidden"
+            style={{ WebkitOverflowScrolling: "touch" }}
+          >
+            {navItems.map((item, idx) => {
+              const isActive = idx === activeNavIndex;
+              return (
+                <Link
+                  key={`mobile-inline-${item.href}-${item.label}`}
+                  href={item.href}
+                  prefetch={true}
+                  onClick={(event) => {
+                    if (
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey ||
+                      event.button !== 0
+                    ) {
+                      return;
+                    }
+                    event.preventDefault();
+                    handleNavItemClick(item);
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-ring",
+                    isActive
+                      ? "border-border-cyan bg-cyan-soft text-cyan-300"
+                      : "border-border-subtle bg-surface-1/70 text-text-secondary hover:border-border-cyan hover:text-text-primary"
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {item.badge ? (
+                    <Badge variant="cyan" size="sm" dot pulse>
+                      {item.badge}
+                    </Badge>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
 
           {/* Desktop Navigation Links with GooeyNav */}
           <GooeyNav
@@ -191,7 +235,7 @@ export function Navbar() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-default bg-surface-1 text-text-primary transition-colors hover:border-border-cyan hover:text-cyan-300 focus-ring lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-1 text-text-primary transition-colors hover:border-border-cyan hover:text-cyan-300 focus-ring lg:hidden"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -201,53 +245,6 @@ export function Navbar() {
           </button>
         </nav>
       </Container>
-
-      {/* Horizontally Scrollable Mobile Nav Strip */}
-      <div className="border-t border-border-subtle/60 bg-bg-base/75 px-4 py-2 backdrop-blur-md lg:hidden">
-        <nav
-          aria-label="Mobile quick navigation"
-          className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth pr-4"
-          style={{ WebkitOverflowScrolling: "touch" }}
-        >
-          {navItems.map((item, idx) => {
-            const isActive = idx === activeNavIndex;
-            return (
-              <Link
-                key={`mobile-strip-${item.href}-${item.label}`}
-                href={item.href}
-                prefetch={true}
-                onClick={(event) => {
-                  if (
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey ||
-                    event.button !== 0
-                  ) {
-                    return;
-                  }
-                  event.preventDefault();
-                  handleNavItemClick(item);
-                }}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-ring",
-                  isActive
-                    ? "border-border-cyan bg-cyan-soft text-cyan-300"
-                    : "border-border-subtle bg-surface-1/70 text-text-secondary hover:border-border-cyan hover:text-text-primary"
-                )}
-              >
-                <span>{item.label}</span>
-                {item.badge ? (
-                  <Badge variant="cyan" size="sm" dot pulse>
-                    {item.badge}
-                  </Badge>
-                ) : null}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
