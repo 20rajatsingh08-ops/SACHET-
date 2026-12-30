@@ -83,6 +83,20 @@ export function DocsPortal() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeId, setActiveId] = useState<string>(DOC_CHAPTERS[0]?.id ?? 'getting-started');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [footerVisible, setFooterVisible] = useState(false);
+
+  useEffect(() => {
+    const footer = document.querySelector('footer');
+    if (!footer) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setFooterVisible(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.02 }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -257,10 +271,13 @@ export function DocsPortal() {
 
       {/* Main two-column layout */}
       <div className="grid grid-cols-1 gap-8 overflow-visible lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        {/* Reserved left column spacer + permanently pinned TOC rail (desktop) */}
-        <div className="hidden lg:block lg:w-[16.5rem]">
-          <aside className="no-scrollbar lg:fixed lg:top-[calc(var(--nav-height)+1.5rem)] lg:left-auto lg:z-20 lg:w-[16.5rem] lg:max-h-[calc(100vh-var(--nav-height)-2.5rem)] lg:overflow-y-auto">
-            <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-glass/65 p-4 backdrop-blur-md">
+        {/* Bounded sticky left TOC rail (desktop) */}
+        <aside
+          className={`no-scrollbar hidden transition-opacity duration-150 lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:block lg:max-h-[calc(100vh-var(--nav-height)-2.5rem)] lg:self-start lg:overflow-y-auto ${
+            footerVisible ? 'lg:pointer-events-none lg:opacity-0' : 'lg:opacity-100'
+          }`}
+        >
+          <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-glass/65 p-4 backdrop-blur-md">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
@@ -336,10 +353,9 @@ export function DocsPortal() {
             </div>
           </div>
         </aside>
-        </div>
 
         {/* Documentation chapters */}
-        <div className="flex min-w-0 flex-col gap-10 overflow-visible lg:col-start-2">
+        <div className="flex min-w-0 flex-col gap-10 overflow-visible">
           {filteredChapters.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-border-subtle bg-surface-glass/50 p-10 text-center backdrop-blur-md">
               <p className="text-sm font-medium text-text-primary">
