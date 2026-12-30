@@ -75,7 +75,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             Skip to main content
           </a>
           <Navbar />
-          <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
+          <main id="main-content" className="flex-1 pt-[var(--nav-height)] outline-none" tabIndex={-1}>
             {children}
           </main>
           <Footer />
