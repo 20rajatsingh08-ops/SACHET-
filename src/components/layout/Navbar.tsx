@@ -80,13 +80,68 @@ export function Navbar() {
     };
   }, [mobileOpen]);
 
+  const handleNavItemClick = React.useCallback(
+    (item: (typeof navItems)[number]) => {
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setActiveHref(item.href);
+      setMobileOpen(false);
+      if (item.href === "/") {
+        setHash("");
+        if (pathname === "/") {
+          if (window.location.hash) {
+            window.history.replaceState(null, "", "/");
+          }
+          window.scrollTo({
+            top: 0,
+            behavior: prefersReduced ? "auto" : "smooth",
+          });
+          return;
+        }
+        startTransition(() => {
+          router.push("/");
+        });
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        });
+        return;
+      }
+      if (item.href.startsWith("/#")) {
+        const targetHash = item.href.slice(1);
+        const id = targetHash.slice(1);
+        setHash(targetHash);
+        if (pathname === "/") {
+          const targetEl = document.getElementById(id);
+          if (targetEl) {
+            targetEl.scrollIntoView({
+              behavior: prefersReduced ? "auto" : "smooth",
+              block: "start",
+            });
+            window.history.replaceState(null, "", targetHash);
+            return;
+          }
+        }
+      } else if (pathname === item.href) {
+        setActiveHref(null);
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReduced ? "auto" : "smooth",
+        });
+        return;
+      }
+      startTransition(() => {
+        router.push(item.href);
+      });
+    },
+    [pathname, router]
+  );
+
   return (
     <header
       className={cn(
-        "sticky top-0 z-[var(--z-nav)] w-full overflow-visible transition-all duration-200 backdrop-blur-md",
-        scrolled
-          ? "bg-bg-base/60 shadow-md"
-          : "bg-bg-base/30"
+        "sticky top-0 z-50 w-full overflow-visible transition-all duration-200 backdrop-blur-md",
+        scrolled ? "bg-bg-base/85 shadow-md" : "bg-bg-base/60"
       )}
     >
       <Container>
@@ -110,58 +165,7 @@ export function Navbar() {
             frame={false}
             color="var(--text-secondary)"
             activeTextColor="var(--text-primary)"
-            onChange={(_idx, item) => {
-              const prefersReduced =
-                typeof window !== "undefined" &&
-                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              setActiveHref(item.href);
-              if (item.href === "/") {
-                setHash("");
-                if (pathname === "/") {
-                  if (window.location.hash) {
-                    window.history.replaceState(null, "", "/");
-                  }
-                  window.scrollTo({
-                    top: 0,
-                    behavior: prefersReduced ? "auto" : "smooth",
-                  });
-                  return;
-                }
-                startTransition(() => {
-                  router.push("/");
-                });
-                window.requestAnimationFrame(() => {
-                  window.scrollTo({ top: 0, behavior: "auto" });
-                });
-                return;
-              }
-              if (item.href.startsWith("/#")) {
-                const targetHash = item.href.slice(1);
-                const id = targetHash.slice(1);
-                setHash(targetHash);
-                if (pathname === "/") {
-                  const targetEl = document.getElementById(id);
-                  if (targetEl) {
-                    targetEl.scrollIntoView({
-                      behavior: prefersReduced ? "auto" : "smooth",
-                      block: "start",
-                    });
-                    window.history.replaceState(null, "", targetHash);
-                    return;
-                  }
-                }
-              } else if (pathname === item.href) {
-                setActiveHref(null);
-                window.scrollTo({
-                  top: 0,
-                  behavior: prefersReduced ? "auto" : "smooth",
-                });
-                return;
-              }
-              startTransition(() => {
-                router.push(item.href);
-              });
-            }}
+            onChange={(_idx, item) => handleNavItemClick(item)}
             className="hidden lg:inline-flex"
           />
 
@@ -197,6 +201,53 @@ export function Navbar() {
           </button>
         </nav>
       </Container>
+
+      {/* Horizontally Scrollable Mobile Nav Strip */}
+      <div className="border-t border-border-subtle/60 bg-bg-base/75 px-4 py-2 backdrop-blur-md lg:hidden">
+        <nav
+          aria-label="Mobile quick navigation"
+          className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth pr-4"
+          style={{ WebkitOverflowScrolling: "touch" }}
+        >
+          {navItems.map((item, idx) => {
+            const isActive = idx === activeNavIndex;
+            return (
+              <Link
+                key={`mobile-strip-${item.href}-${item.label}`}
+                href={item.href}
+                prefetch={true}
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  handleNavItemClick(item);
+                }}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-ring",
+                  isActive
+                    ? "border-border-cyan bg-cyan-soft text-cyan-300"
+                    : "border-border-subtle bg-surface-1/70 text-text-secondary hover:border-border-cyan hover:text-text-primary"
+                )}
+              >
+                <span>{item.label}</span>
+                {item.badge ? (
+                  <Badge variant="cyan" size="sm" dot pulse>
+                    {item.badge}
+                  </Badge>
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
