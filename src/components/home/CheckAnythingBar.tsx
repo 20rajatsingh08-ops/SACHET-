@@ -17,6 +17,7 @@ import {
   type ModalityId,
 } from "@/data/home";
 import { Badge, Input } from "@/components/ui";
+import { getActiveSupabaseAccessToken } from "@/lib/auth/session";
 import { ModalityChipGroup } from "./ModalityChipGroup";
 import {
   ScanStatusBanner,
@@ -28,6 +29,8 @@ const API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "https://sachet-backend-n5fd.onrender.com"
 ).replace(/\/+$/, "");
+
+const REQUEST_TIMEOUT_MS = 45000;
 
 export interface CheckAnythingBarProps {
   onStateChange?: (state: ScannerState, modalityId: ModalityId) => void;
@@ -44,10 +47,13 @@ function getScanEndpointAndPayload(modalityId: ModalityId, value: string) {
     };
   }
 
-  if (id === "message" || id === "sms" || id === "ai_prompt") {
+  if (id === "message" || id === "sms" || id === "whatsapp" || id === "ai_prompt") {
     return {
       path: "/api/v1/scans/message",
-      body: { message: value },
+      body: {
+        content: value,
+        channel: id === "whatsapp" ? "whatsapp" : "sms",
+      },
     };
   }
 
@@ -56,48 +62,49 @@ function getScanEndpointAndPayload(modalityId: ModalityId, value: string) {
     body: { url: value },
   };
 }
+
 function normalizeScanResponse(
   raw: Record<string, unknown>,
   fallbackModalityLabel: string
 ): LiveScanResult {
-  const numericRisk =
-    typeof raw.risk_score === "number"
-      ? raw.risk_score
-      : typeof raw.score === "number"
-        ? raw.score
-        : null;
+  const rawLevel = String(
+    raw.riskLevel ?? raw.risk_level ?? raw.verdict ?? ""
+  ).toLowerCase();
 
-  const safetyScore =
-    typeof raw.safety_score === "number"
-      ? Math.max(0, Math.min(100, Math.round(raw.safety_score)))
-      : numericRisk !== null
-        ? Math.max(0, Math.min(100, Math.round(100 - numericRisk)))
-        : 50;
+  const score =
+    typeof raw.confidencePercent === "number"
+      ? Math.max(0, Math.min(100, Math.round(raw.confidencePercent)))
+      : typeof raw.safety_score === "number"
+        ? Math.max(0, Math.min(100, Math.round(raw.safety_score)))
+        : typeof raw.risk_score === "number"
+          ? Math.max(0, Math.min(100, Math.round(100 - raw.risk_score)))
+          : typeof raw.score === "number"
+            ? Math.max(0, Math.min(100, Math.round(100 - raw.score)))
+            : 50;
 
-  const rawVerdict = String(raw.verdict ?? raw.risk_level ?? "").toLowerCase();
   let verdict: MockVerdictLevel = "caution";
-  if (
-    rawVerdict.includes("safe") ||
-    rawVerdict.includes("low") ||
-    safetyScore >= 75
-  ) {
+  if (rawLevel === "low" || rawLevel === "safe") {
     verdict = "safe";
   } else if (
-    rawVerdict.includes("high") ||
-    rawVerdict.includes("malicious") ||
-    rawVerdict.includes("phish") ||
-    safetyScore < 40
+    rawLevel === "high" ||
+    rawLevel === "critical" ||
+    rawLevel === "malicious" ||
+    rawLevel === "phish"
   ) {
     verdict = "high_risk";
   }
 
-  const rawFindings = Array.isArray(raw.findings)
-    ? raw.findings
-    : Array.isArray(raw.reasons)
-      ? raw.reasons
-      : Array.isArray(raw.signals)
-        ? raw.signals
-        : [];
+  const rawFindings = Array.isArray(raw.recommendations)
+    ? raw.recommendations
+    : Array.isArray(raw.evidence_citations)
+      ? raw.evidence_citations
+      : Array.isArray(raw.findings)
+        ? raw.findings
+        : Array.isArray(raw.reasons)
+          ? raw.reasons
+          : Array.isArray(raw.signals)
+            ? raw.signals
+            : [];
 
   const findings = rawFindings
     .map((item) =>
@@ -112,7 +119,7 @@ function normalizeScanResponse(
 
   return {
     verdict,
-    score: safetyScore,
+    score,
     headline:
       typeof raw.headline === "string" && raw.headline.trim()
         ? raw.headline
@@ -227,10 +234,7 @@ export function CheckAnythingBar({
     );
 
     const { path, body } = getScanEndpointAndPayload(selectedId, trimmed);
-    const token =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem("sachet_access_token")
-        : null;
+    const token = await getActiveSupabaseAccessToken();
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -243,11 +247,15 @@ export function CheckAnythingBar({
       headers.Authorization = `Bearer ${token}`;
     }
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
     try {
       const response = await fetch(`${API_BASE}${path}`, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
 
       clearTimers();
@@ -278,12 +286,20 @@ export function CheckAnythingBar({
     } catch (err) {
       clearTimers();
       setProgress(0);
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : "Network error while contacting SACHET backend."
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setErrorMessage(
+          "Request timed out while waking SACHET backend. Try again in a moment."
+        );
+      } else {
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : "Network error while contacting SACHET backend."
+        );
+      }
       setScanState("error");
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 

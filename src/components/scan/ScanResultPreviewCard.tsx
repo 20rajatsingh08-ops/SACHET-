@@ -129,7 +129,7 @@ export function ScanResultPreviewCard({
       {/* Actions */}
       <div className="mt-5 flex flex-col gap-2.5 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
         <span className="font-mono text-[11px] text-text-muted">
-          Simulated result preview · Full report view arrives in Part 3
+          Live backend scan result · Real-time API response
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <Button

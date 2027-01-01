@@ -7,12 +7,14 @@ import {
   liveSignInWithSupabase,
   liveSignOutFromSupabase,
   liveSignUpWithSupabase,
+  mapSupabaseUser,
   persistAuthState,
   readStoredSession,
   registerAuthHandlers,
   type StoredTokenPair,
 } from "@/lib/auth/session";
-import { DEMO_USER, EMPTY_SESSION } from "@/data/auth";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { EMPTY_SESSION } from "@/data/auth";
 import type {
   AuthActionResult,
   AuthLoginInput,
@@ -25,7 +27,7 @@ import type {
 export interface AuthContextValue {
   session: SessionState;
   user: User | null;
-  authMode: "mock" | "live";
+  authMode: "live";
   configError: string | null;
   isAuthenticated: boolean;
   isOnboarded: boolean;
@@ -42,21 +44,10 @@ export interface AuthContextValue {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
-function deriveInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "CG";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const env = React.useMemo(() => getEnvConfig(), []);
   const envValidation = React.useMemo(() => validateLiveEnv(env), [env]);
-  const authMode: "mock" | "live" = env.useMockApi ? "mock" : "live";
+  const authMode = "live" as const;
 
   const [session, setSession] = React.useState<SessionState>({
     ...EMPTY_SESSION,
@@ -67,36 +58,110 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Hydrate persisted session cleanly on mount
+  // Hydrate persisted Supabase session and subscribe to auth state changes
   React.useEffect(() => {
-    const restored = readStoredSession();
-    if (restored.session) {
-      tokensRef.current = restored.tokens;
-      setSession(restored.session);
-    } else {
-      tokensRef.current = null;
-      setSession(EMPTY_SESSION);
-    }
-    setIsHydrated(true);
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    const hydrate = async () => {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data } = await supabase.auth.getSession();
+        if (!active) return;
+
+        if (data.session?.user && data.session.access_token) {
+          const nextTokens: StoredTokenPair = {
+            accessToken: data.session.access_token,
+            refreshToken: data.session.refresh_token ?? null,
+            expiresAt: data.session.expires_at
+              ? data.session.expires_at * 1000
+              : null,
+          };
+          const nextSession: SessionState = {
+            status: "authenticated",
+            user: mapSupabaseUser(data.session.user, data.session.user.email ?? ""),
+            onboardingComplete: true,
+            preferences: null,
+            accessToken: nextTokens.accessToken,
+            lastAuthenticatedAt: new Date().toISOString(),
+          };
+          tokensRef.current = nextTokens;
+          setSession(nextSession);
+          persistAuthState(nextSession, nextTokens);
+        } else {
+          tokensRef.current = null;
+          setSession(EMPTY_SESSION);
+          persistAuthState(null, null);
+        }
+
+        const { data: listener } = supabase.auth.onAuthStateChange(
+          (_event, nextSupaSession) => {
+            if (!active) return;
+            if (nextSupaSession?.user && nextSupaSession.access_token) {
+              const nextTokens: StoredTokenPair = {
+                accessToken: nextSupaSession.access_token,
+                refreshToken: nextSupaSession.refresh_token ?? null,
+                expiresAt: nextSupaSession.expires_at
+                  ? nextSupaSession.expires_at * 1000
+                  : null,
+              };
+              const nextSession: SessionState = {
+                status: "authenticated",
+                user: mapSupabaseUser(
+                  nextSupaSession.user,
+                  nextSupaSession.user.email ?? ""
+                ),
+                onboardingComplete: true,
+                preferences: null,
+                accessToken: nextTokens.accessToken,
+                lastAuthenticatedAt: new Date().toISOString(),
+              };
+              tokensRef.current = nextTokens;
+              setSession(nextSession);
+              persistAuthState(nextSession, nextTokens);
+            } else {
+              tokensRef.current = null;
+              setSession(EMPTY_SESSION);
+              persistAuthState(null, null);
+            }
+          }
+        );
+        unsubscribe = () => listener.subscription.unsubscribe();
+      } catch {
+        // Fallback to any non-mock persisted session if client init fails
+        const restored = readStoredSession();
+        if (active && restored.session) {
+          tokensRef.current = restored.tokens;
+          setSession(restored.session);
+        } else if (active) {
+          tokensRef.current = null;
+          setSession(EMPTY_SESSION);
+        }
+      } finally {
+        if (active) setIsHydrated(true);
+      }
+    };
+
+    void hydrate();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   const clearError = React.useCallback(() => setError(null), []);
 
   const logout = React.useCallback(() => {
     const token = tokensRef.current?.accessToken ?? null;
-    if (authMode === "live" && token) {
-      void liveSignOutFromSupabase(token);
-    }
+    void liveSignOutFromSupabase(token);
     tokensRef.current = null;
     setError(null);
     setSession(EMPTY_SESSION);
     persistAuthState(null, null);
-  }, [authMode]);
+  }, []);
 
   const refreshSession = React.useCallback(async (): Promise<string | null> => {
-    if (authMode === "mock") {
-      return tokensRef.current?.accessToken ?? null;
-    }
     const nextTokens = await liveRefreshSupabaseToken(
       tokensRef.current?.refreshToken ?? null
     );
@@ -114,7 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
     return nextTokens.accessToken;
-  }, [authMode]);
+  }, []);
 
   // Wire apiRequest() 401 refresh/expiry interceptor without circular imports
   React.useEffect(() => {
@@ -144,75 +209,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setIsLoading(true);
-
-      if (authMode === "live") {
-        try {
-          const { user, tokens } = await liveSignInWithSupabase(
-            email,
-            input.password
-          );
-          const nextSession: SessionState = {
-            status: "authenticated",
-            user,
-            onboardingComplete: true,
-            preferences: null,
-            accessToken: tokens.accessToken,
-            lastAuthenticatedAt: new Date().toISOString(),
-          };
-          tokensRef.current = tokens;
-          setSession(nextSession);
-          persistAuthState(nextSession, tokens);
-          return { ok: true };
-        } catch (err) {
-          const message =
-            err instanceof Error ? err.message : "Authentication failed.";
-          setError(message);
-          return { ok: false, error: message };
-        } finally {
-          setIsLoading(false);
-        }
+      try {
+        const { user, tokens } = await liveSignInWithSupabase(
+          email,
+          input.password
+        );
+        const nextSession: SessionState = {
+          status: "authenticated",
+          user,
+          onboardingComplete: true,
+          preferences: null,
+          accessToken: tokens.accessToken,
+          lastAuthenticatedAt: new Date().toISOString(),
+        };
+        tokensRef.current = tokens;
+        setSession(nextSession);
+        persistAuthState(nextSession, tokens);
+        return { ok: true };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Authentication failed.";
+        setError(message);
+        return { ok: false, error: message };
+      } finally {
+        setIsLoading(false);
       }
-
-      // Local mock fallback
-      await delay(450);
-      const isDemoAccount = email === DEMO_USER.email;
-      const derivedName = isDemoAccount
-        ? DEMO_USER.name
-        : email
-            .split("@")[0]
-            .replace(/[._-]+/g, " ")
-            .replace(/\b\w/g, (c) => c.toUpperCase());
-
-      const user: User = {
-        ...DEMO_USER,
-        id: isDemoAccount ? DEMO_USER.id : `usr_${Date.now()}`,
-        name: derivedName,
-        email,
-        avatarInitials: deriveInitials(derivedName),
-      };
-
-      const tokens: StoredTokenPair = {
-        accessToken: `mock_tok_${Date.now()}`,
-        refreshToken: `mock_ref_${Date.now()}`,
-        expiresAt: Date.now() + 3600 * 1000,
-      };
-
-      const nextSession: SessionState = {
-        status: "authenticated",
-        user,
-        onboardingComplete: isDemoAccount,
-        preferences: null,
-        accessToken: tokens.accessToken,
-        lastAuthenticatedAt: new Date().toISOString(),
-      };
-
-      tokensRef.current = tokens;
-      setSession(nextSession);
-      persistAuthState(nextSession, tokens);
-      setIsLoading(false);
-      return { ok: true };
     },
-    [authMode]
+    []
   );
 
   const register = React.useCallback(
@@ -246,77 +269,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setIsLoading(true);
-
-      if (authMode === "live") {
-        try {
-          const res = await liveSignUpWithSupabase({
-            name,
-            email,
-            password: input.password,
-            organization: input.organization,
-          });
-          if (res.confirmationRequired || !res.tokens) {
-            const info =
-              "Account created. Please confirm your email address before signing in.";
-            setError(info);
-            return { ok: false, error: info };
-          }
-          const nextSession: SessionState = {
-            status: "authenticated",
-            user: res.user,
-            onboardingComplete: false,
-            preferences: null,
-            accessToken: res.tokens.accessToken,
-            lastAuthenticatedAt: new Date().toISOString(),
-          };
-          tokensRef.current = res.tokens;
-          setSession(nextSession);
-          persistAuthState(nextSession, res.tokens);
-          return { ok: true };
-        } catch (err) {
-          const message =
-            err instanceof Error ? err.message : "Registration failed.";
-          setError(message);
-          return { ok: false, error: message };
-        } finally {
-          setIsLoading(false);
+      try {
+        const res = await liveSignUpWithSupabase({
+          name,
+          email,
+          password: input.password,
+          organization: input.organization,
+        });
+        if (res.confirmationRequired || !res.tokens) {
+          const info =
+            "Account created. Please confirm your email address before signing in.";
+          setError(info);
+          return { ok: false, error: info };
         }
+        const nextSession: SessionState = {
+          status: "authenticated",
+          user: res.user,
+          onboardingComplete: false,
+          preferences: null,
+          accessToken: res.tokens.accessToken,
+          lastAuthenticatedAt: new Date().toISOString(),
+        };
+        tokensRef.current = res.tokens;
+        setSession(nextSession);
+        persistAuthState(nextSession, res.tokens);
+        return { ok: true };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Registration failed.";
+        setError(message);
+        return { ok: false, error: message };
+      } finally {
+        setIsLoading(false);
       }
-
-      // Local mock fallback
-      await delay(550);
-      const user: User = {
-        id: `usr_${Date.now()}`,
-        name,
-        email,
-        role: "individual",
-        organization: input.organization?.trim() || undefined,
-        avatarInitials: deriveInitials(name),
-        createdAt: new Date().toISOString(),
-      };
-
-      const tokens: StoredTokenPair = {
-        accessToken: `mock_tok_${Date.now()}`,
-        refreshToken: `mock_ref_${Date.now()}`,
-        expiresAt: Date.now() + 3600 * 1000,
-      };
-
-      const nextSession: SessionState = {
-        status: "authenticated",
-        user,
-        onboardingComplete: false,
-        preferences: null,
-        accessToken: tokens.accessToken,
-        lastAuthenticatedAt: new Date().toISOString(),
-      };
-
-      tokensRef.current = tokens;
-      setSession(nextSession);
-      persistAuthState(nextSession, tokens);
-      setIsLoading(false);
-      return { ok: true };
     },
-    [authMode]
+    []
   );
 
   const completeOnboarding = React.useCallback(
@@ -329,7 +316,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setError(null);
       setIsLoading(true);
-      await delay(350);
 
       const completedPreferences: OnboardingPreferences = {
         ...preferences,
