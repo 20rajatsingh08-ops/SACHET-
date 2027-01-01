@@ -14,7 +14,9 @@ export interface EnvValidationResult {
 }
 
 function normalizeApiBaseUrl(rawUrl: string | undefined): string {
-  const base = (rawUrl?.trim() || "http://127.0.0.1:8000").replace(/\/+$/, "");
+  const base = (
+    rawUrl?.trim() || "https://sachet-backend-n5fd.onrender.com"
+  ).replace(/\/+$/, "");
   if (base.endsWith("/api/v1")) {
     return base;
   }
@@ -24,7 +26,7 @@ function normalizeApiBaseUrl(rawUrl: string | undefined): string {
 /**
  * Resolves typed public environment variables:
  * - Mock mode is ALWAYS disabled in production and OFF by default in development.
- * - API base URL defaults to http://127.0.0.1:8000/api/v1.
+ * - API base URL defaults to https://sachet-backend-n5fd.onrender.com/api/v1.
  */
 export function getEnvConfig(): AppEnvConfig {
   const isProduction = process.env.NODE_ENV === "production";

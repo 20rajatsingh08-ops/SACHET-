@@ -8,7 +8,6 @@ import {
 } from "@/lib/api";
 import {
   THREAT_FEED_PROVIDERS,
-  THREAT_INDICATORS,
   type IndicatorKind,
   type ThreatIndicatorRecord,
 } from "@/data/threat-intel";
@@ -46,12 +45,15 @@ export function ThreatIntelView() {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiRequest<ThreatIndicatorRecord[]>("/threat-intel", {
-        mockLatencyMs: 180,
-        mockResolver: () => THREAT_INDICATORS,
-      });
-      setRecords(response.data);
+      const response = await apiRequest<
+        ThreatIndicatorRecord[] | { items?: ThreatIndicatorRecord[] }
+      >("/threat-intel");
+      const data = response.data;
+      setRecords(
+        Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
+      );
     } catch (err) {
+      setRecords([]);
       setError(
         err instanceof ApiError
           ? err
@@ -136,7 +138,7 @@ export function ThreatIntelView() {
 
         <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs text-text-muted">
           <span className="font-mono tabular-nums">
-            Showing {visible.length} of {THREAT_INDICATORS.length} indicators (mock dataset)
+            Showing {visible.length} of {records.length} indicators (live backend)
           </span>
           {(query || kind !== "all") && (
             <Button

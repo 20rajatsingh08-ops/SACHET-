@@ -136,8 +136,6 @@ export function HistoryView() {
       pendingDelete.ids.map((id) =>
         apiRequest<{ deleted: boolean }>(`/history/${encodeURIComponent(id)}`, {
           method: "DELETE",
-          mockLatencyMs: 140,
-          mockResolver: () => ({ deleted: true }),
         }).then(() => id)
       )
     );

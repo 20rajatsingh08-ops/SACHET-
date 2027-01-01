@@ -8,7 +8,6 @@ import type { IncidentRecord } from "@/lib/api/contracts";
 import type { AlertSeverity } from "@/types/app";
 import {
   INCIDENT_TYPE_OPTIONS,
-  PLAYBOOK_TEMPLATES,
   type IncidentTypeKey,
 } from "@/data/incidents";
 import { Button, Card, Chip, Input, Textarea } from "@/components/ui";
@@ -52,29 +51,13 @@ export function IncidentIntakeForm({
     try {
       const response = await apiRequest<IncidentRecord>("/incidents", {
         method: "POST",
-        body: { type, severity, title: title.trim(), affectedAsset: safeAsset },
-        mockLatencyMs: 280,
-        mockResolver: () => ({
-          id: `inc-${Math.floor(500 + Math.random() * 400)}`,
+        body: {
+          type,
+          severity,
           title: title.trim() || `${typeMeta.label} Report`,
           summary: safeNotes,
-          severity,
-          status: "open",
-          source:
-            type === "exposed_password" || type === "sensitive_document"
-              ? "privacy"
-              : type === "suspicious_link"
-                ? "website"
-                : "system",
-          detectedAt: "Just now",
-          confidencePercent: 80,
           affectedAsset: safeAsset,
-          reportId: "rpt-phish-001",
-          playbook: PLAYBOOK_TEMPLATES[type].map((step) => ({
-            ...step,
-            status: "todo",
-          })),
-        }),
+        },
       });
       onCreated(response.data);
       setTitle("");
@@ -93,7 +76,7 @@ export function IncidentIntakeForm({
             Log New Security Incident
           </h2>
           <p className="text-xs text-text-muted">
-            Creates a guided recovery playbook (POST /api/v1/incidents mock).
+            Creates a guided recovery playbook via live POST /api/v1/incidents.
           </p>
         </div>
         {onCancel && (

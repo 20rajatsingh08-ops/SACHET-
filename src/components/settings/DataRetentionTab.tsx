@@ -28,8 +28,6 @@ export function DataRetentionTab() {
     try {
       await apiRequest<{ purged: boolean }>("/history", {
         method: "DELETE",
-        mockLatencyMs: 220,
-        mockResolver: () => ({ purged: true }),
       });
       purgeClientHistoryCache();
       setPurged(true);

@@ -40,17 +40,18 @@ export function IncidentDetailDrawer({
 }: IncidentDetailDrawerProps) {
   const [loading, setLoading] = React.useState(false);
 
-  // Simulate GET /api/v1/incidents/{id} detail refresh on open
+  // Refresh live GET /api/v1/incidents/{id} detail on open
   React.useEffect(() => {
     if (!incident) return;
     let active = true;
     setLoading(true);
-    apiRequest<IncidentRecord>(`/incidents/${encodeURIComponent(incident.id)}`, {
-      mockLatencyMs: 180,
-      mockResolver: () => incident,
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
+    apiRequest<IncidentRecord>(`/incidents/${encodeURIComponent(incident.id)}`)
+      .catch(() => {
+        // Keep currently loaded incident summary if detail refresh fails
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };

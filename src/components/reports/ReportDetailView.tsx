@@ -9,8 +9,7 @@ import {
   validateReportDetailResponse,
   type ReportDetailResponse,
 } from "@/lib/api";
-import { findMockReportById } from "@/data/reports";
-import { readDeletedIds, recordDeletedIds } from "@/lib/storage-cleanup";
+import { recordDeletedIds } from "@/lib/storage-cleanup";
 import { Badge, ButtonLink, Card, SkeletonBlock } from "@/components/ui";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ErrorBanner } from "@/components/system";
@@ -46,27 +45,6 @@ export function ReportDetailView({ reportId }: ReportDetailViewProps) {
         `/reports/${encodeURIComponent(reportId)}`,
         {
           validator: validateReportDetailResponse,
-          mockLatencyMs: 260,
-          mockResolver: () => {
-            if (readDeletedIds().has(reportId)) {
-              throw new ApiError({
-                code: "HTTP_ERROR",
-                status: 404,
-                message: `Report "${reportId}" was deleted.`,
-                retryable: false,
-              });
-            }
-            const found = findMockReportById(reportId);
-            if (!found) {
-              throw new ApiError({
-                code: "HTTP_ERROR",
-                status: 404,
-                message: `Report "${reportId}" was not found.`,
-                retryable: false,
-              });
-            }
-            return found;
-          },
         }
       );
       setReport(response.data);
@@ -100,8 +78,6 @@ export function ReportDetailView({ reportId }: ReportDetailViewProps) {
         `/reports/${encodeURIComponent(reportId)}`,
         {
           method: "DELETE",
-          mockLatencyMs: 240,
-          mockResolver: () => ({ deleted: true }),
         }
       );
       recordDeletedIds([reportId]);
@@ -139,11 +115,11 @@ export function ReportDetailView({ reportId }: ReportDetailViewProps) {
         <EmptyState
           icon={<FileWarning className="h-5 w-5 text-warning-400" aria-hidden="true" />}
           title={`Report "${reportId}" not found`}
-          description="This report may have been deleted or the ID does not exist in the preview fixture dataset."
+          description="This report may have been deleted or does not exist in your account."
           action={
             <>
               <ButtonLink href="/reports" variant="primary" size="sm">
-                Browse Sample Reports
+                View All Reports
               </ButtonLink>
               <ButtonLink href="/history" variant="secondary" size="sm">
                 Go to History

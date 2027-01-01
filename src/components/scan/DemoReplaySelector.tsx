@@ -4,7 +4,6 @@ import * as React from "react";
 import { Play, RotateCcw, Sparkles } from "lucide-react";
 import {
   DEMO_SCENARIO_OPTIONS,
-  MOCK_DEMO_REPLAYS,
   type DemoReplayResult,
 } from "@/data/demo-scenarios";
 import { apiRequest } from "@/lib/api";
@@ -19,6 +18,7 @@ export function DemoReplaySelector() {
   const [activeReplay, setActiveReplay] = React.useState<DemoReplayResult | null>(
     null
   );
+  const [replayError, setReplayError] = React.useState<string | null>(null);
   const timerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopAnimation = React.useCallback(() => {
@@ -34,6 +34,7 @@ export function DemoReplaySelector() {
     stopAnimation();
     setIsPlaying(true);
     setVisibleCount(0);
+    setReplayError(null);
 
     let replay: DemoReplayResult;
     try {
@@ -41,13 +42,18 @@ export function DemoReplaySelector() {
         `/demo/replay/${encodeURIComponent(selectedId)}`,
         {
           method: "POST",
-          mockLatencyMs: 140,
-          mockResolver: () => MOCK_DEMO_REPLAYS[selectedId],
         }
       );
       replay = resp.data;
-    } catch {
-      replay = MOCK_DEMO_REPLAYS[selectedId];
+    } catch (err) {
+      setIsPlaying(false);
+      setActiveReplay(null);
+      setReplayError(
+        err instanceof Error
+          ? err.message
+          : "Demo replay endpoint is not enabled on this backend."
+      );
+      return;
     }
 
     setActiveReplay(replay);
@@ -105,6 +111,12 @@ export function DemoReplaySelector() {
           </Button>
         </div>
       </div>
+
+      {replayError ? (
+        <InlineAlert severity="medium" title="Demo Replay Unavailable">
+          {replayError}
+        </InlineAlert>
+      ) : null}
 
       <div role="group" aria-label="Demo scenarios" className="flex flex-wrap gap-1.5">
         {DEMO_SCENARIO_OPTIONS.map((opt) => (

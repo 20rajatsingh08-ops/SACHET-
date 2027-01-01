@@ -12,10 +12,7 @@ import {
   type IncidentStatus,
   type IncidentsListResponse,
 } from "@/lib/api";
-import {
-  INCIDENT_GUARDRAIL_NOTICE,
-  INITIAL_INCIDENTS,
-} from "@/data/incidents";
+import { INCIDENT_GUARDRAIL_NOTICE } from "@/data/incidents";
 import { Badge, Button, Card, Chip, InlineAlert, SkeletonBlock } from "@/components/ui";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ApiStatusPill, ErrorBanner } from "@/components/system";
@@ -52,14 +49,10 @@ export function IncidentsView() {
     try {
       const response = await apiRequest<IncidentsListResponse>("/incidents", {
         validator: validateIncidentsResponse,
-        mockLatencyMs: 180,
-        mockResolver: () => ({
-          items: INITIAL_INCIDENTS,
-          total: INITIAL_INCIDENTS.length,
-        }),
       });
       setIncidents(response.data.items);
     } catch (err) {
+      setIncidents([]);
       setError(
         err instanceof ApiError
           ? err
