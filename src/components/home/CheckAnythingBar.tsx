@@ -13,15 +13,126 @@ import { cn } from "@/lib/utils";
 import {
   CHECK_ANYTHING_PRIVACY_NOTE,
   SCAN_MODALITIES,
+  type MockVerdictLevel,
   type ModalityId,
 } from "@/data/home";
 import { Badge, Input } from "@/components/ui";
 import { ModalityChipGroup } from "./ModalityChipGroup";
-import { ScanStatusBanner, type ScannerState } from "./ScanStatusBanner";
+import {
+  ScanStatusBanner,
+  type LiveScanResult,
+  type ScannerState,
+} from "./ScanStatusBanner";
+
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  "https://sachet-backend-n5fd.onrender.com"
+).replace(/\/+$/, "");
 
 export interface CheckAnythingBarProps {
   onStateChange?: (state: ScannerState, modalityId: ModalityId) => void;
   className?: string;
+}
+
+function getScanEndpointAndPayload(modalityId: ModalityId, value: string) {
+  const id = modalityId as string;
+
+  if (id === "email") {
+    return {
+      path: "/api/v1/scans/email",
+      body: { body: value, subject: "Web scan" },
+    };
+  }
+
+  if (id === "message" || id === "sms" || id === "ai_prompt") {
+    return {
+      path: "/api/v1/scans/message",
+      body: { message: value },
+    };
+  }
+
+  return {
+    path: "/api/v1/scans/url",
+    body: { url: value },
+  };
+}
+function normalizeScanResponse(
+  raw: Record<string, unknown>,
+  fallbackModalityLabel: string
+): LiveScanResult {
+  const numericRisk =
+    typeof raw.risk_score === "number"
+      ? raw.risk_score
+      : typeof raw.score === "number"
+        ? raw.score
+        : null;
+
+  const safetyScore =
+    typeof raw.safety_score === "number"
+      ? Math.max(0, Math.min(100, Math.round(raw.safety_score)))
+      : numericRisk !== null
+        ? Math.max(0, Math.min(100, Math.round(100 - numericRisk)))
+        : 50;
+
+  const rawVerdict = String(raw.verdict ?? raw.risk_level ?? "").toLowerCase();
+  let verdict: MockVerdictLevel = "caution";
+  if (
+    rawVerdict.includes("safe") ||
+    rawVerdict.includes("low") ||
+    safetyScore >= 75
+  ) {
+    verdict = "safe";
+  } else if (
+    rawVerdict.includes("high") ||
+    rawVerdict.includes("malicious") ||
+    rawVerdict.includes("phish") ||
+    safetyScore < 40
+  ) {
+    verdict = "high_risk";
+  }
+
+  const rawFindings = Array.isArray(raw.findings)
+    ? raw.findings
+    : Array.isArray(raw.reasons)
+      ? raw.reasons
+      : Array.isArray(raw.signals)
+        ? raw.signals
+        : [];
+
+  const findings = rawFindings
+    .map((item) =>
+      typeof item === "string"
+        ? item
+        : typeof item === "object" && item !== null && "detail" in item
+          ? String((item as { detail?: unknown }).detail ?? "")
+          : ""
+    )
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return {
+    verdict,
+    score: safetyScore,
+    headline:
+      typeof raw.headline === "string" && raw.headline.trim()
+        ? raw.headline
+        : `${fallbackModalityLabel} scan completed`,
+    summary:
+      typeof raw.summary === "string" && raw.summary.trim()
+        ? raw.summary
+        : typeof raw.explanation === "string" && raw.explanation.trim()
+          ? raw.explanation
+          : "Live analysis received from SACHET backend.",
+    findings:
+      findings.length > 0
+        ? findings
+        : [
+          "Backend endpoint responded successfully",
+          "Threat signals evaluated via SACHET API",
+          "Review full report details in dashboard",
+        ],
+    isLive: true,
+  };
 }
 
 export function CheckAnythingBar({
@@ -33,6 +144,8 @@ export function CheckAnythingBar({
   const [scanState, setScanState] = React.useState<ScannerState>("idle");
   const [progress, setProgress] = React.useState(0);
   const [activeStepIndex, setActiveStepIndex] = React.useState(0);
+  const [result, setResult] = React.useState<LiveScanResult | null>(null);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
   const timersRef = React.useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -57,12 +170,15 @@ export function CheckAnythingBar({
     setSelectedId(id);
     setProgress(0);
     setActiveStepIndex(0);
+    setResult(null);
+    setErrorMessage(null);
     setScanState(query.trim().length > 0 ? "typing" : "idle");
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
     setQuery(nextValue);
+    setErrorMessage(null);
 
     if (scanState !== "scanning") {
       setScanState(nextValue.trim().length > 0 ? "typing" : "idle");
@@ -71,6 +187,8 @@ export function CheckAnythingBar({
 
   const handleTrySample = () => {
     clearTimers();
+    setResult(null);
+    setErrorMessage(null);
     setQuery(activeModality.sampleInput);
     setScanState("typing");
   };
@@ -80,14 +198,19 @@ export function CheckAnythingBar({
     setQuery("");
     setProgress(0);
     setActiveStepIndex(0);
+    setResult(null);
+    setErrorMessage(null);
     setScanState("idle");
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!query.trim() || scanState === "scanning") return;
+    const trimmed = query.trim();
+    if (!trimmed || scanState === "scanning") return;
 
     clearTimers();
+    setResult(null);
+    setErrorMessage(null);
     setScanState("scanning");
     setProgress(18);
     setActiveStepIndex(0);
@@ -100,12 +223,68 @@ export function CheckAnythingBar({
       setTimeout(() => {
         setProgress(88);
         setActiveStepIndex(2);
-      }, 1300),
-      setTimeout(() => {
-        setProgress(100);
-        setScanState("preview");
-      }, 1850)
+      }, 1400)
     );
+
+    const { path, body } = getScanEndpointAndPayload(selectedId, trimmed);
+    const token =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem("sachet_access_token")
+        : null;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Idempotency-Key":
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}`,
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+
+      clearTimers();
+
+      if (response.status === 401) {
+        setProgress(0);
+        setErrorMessage(
+          "Backend requires authentication (401 Unauthorized). Sign in first or store a valid Bearer token in sachet_access_token."
+        );
+        setScanState("error");
+        return;
+      }
+
+      if (!response.ok) {
+        const text = await response.text();
+        setProgress(0);
+        setErrorMessage(
+          `API error ${response.status} on ${path}: ${text.slice(0, 180) || "Request failed"}`
+        );
+        setScanState("error");
+        return;
+      }
+
+      const data = (await response.json()) as Record<string, unknown>;
+      setResult(normalizeScanResponse(data, activeModality.label));
+      setProgress(100);
+      setScanState("preview");
+    } catch (err) {
+      clearTimers();
+      setProgress(0);
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Network error while contacting SACHET backend."
+      );
+      setScanState("error");
+    }
   };
 
   const isScanning = scanState === "scanning";
@@ -129,7 +308,6 @@ export function CheckAnythingBar({
               : "border-border-cyan/45 hover:border-border-cyan/75 scanner-shell"
         )}
       >
-        {/* Animated shimmer beam during mock scan */}
         {isScanning && (
           <div
             aria-hidden="true"
@@ -138,7 +316,6 @@ export function CheckAnythingBar({
         )}
 
         <div className="relative z-[var(--z-content)]">
-          {/* Bar Header */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-cyan bg-cyan-soft text-cyan-300">
@@ -161,7 +338,9 @@ export function CheckAnythingBar({
                     ? "purple"
                     : scanState === "typing"
                       ? "cyan"
-                      : "default"
+                      : scanState === "error"
+                        ? "danger"
+                        : "default"
                 }
                 size="sm"
                 dot
@@ -170,7 +349,8 @@ export function CheckAnythingBar({
                 {scanState === "idle" && "Idle"}
                 {scanState === "typing" && "Input Ready"}
                 {scanState === "scanning" && "Scanning"}
-                {scanState === "preview" && "Preview Complete"}
+                {scanState === "preview" && "Scan Complete"}
+                {scanState === "error" && "Error"}
               </Badge>
               <button
                 type="button"
@@ -184,7 +364,6 @@ export function CheckAnythingBar({
             </div>
           </div>
 
-          {/* Input & Submit Trigger */}
           <form
             onSubmit={handleSubmit}
             className="mt-5 flex flex-col gap-3 rounded-xl border border-border-default/80 bg-bg-elevated/85 p-2 shadow-[var(--shadow-inset-top)] backdrop-blur-xl transition-all duration-200 focus-within:border-cyan-400 focus-within:shadow-[var(--shadow-glow-cyan)] sm:flex-row sm:items-stretch"
@@ -242,7 +421,6 @@ export function CheckAnythingBar({
             </button>
           </form>
 
-          {/* Selectable Modality Chip Group */}
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <ModalityChipGroup
               modalities={SCAN_MODALITIES}
@@ -252,17 +430,17 @@ export function CheckAnythingBar({
             />
           </div>
 
-          {/* Clean Mock State Transitions (Typing / Scanning / Preview) */}
           <ScanStatusBanner
             state={scanState}
             modality={activeModality}
             progress={progress}
             activeStepIndex={activeStepIndex}
             inputLength={query.length}
+            result={result}
+            errorMessage={errorMessage}
             onReset={handleReset}
           />
 
-          {/* Privacy & Consent Micro-Notice */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3.5 text-xs text-text-muted">
             <p className="inline-flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
