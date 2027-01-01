@@ -51,7 +51,7 @@ function resolveApiBaseUrl(): string {
       : undefined) ??
     DEFAULT_API_BASE_URL;
 
-  return raw.replace(/\/+$/, "");
+  return raw.replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 }
 
 export function readStoredSession(): {
