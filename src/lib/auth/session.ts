@@ -155,15 +155,21 @@ interface BackendUserPayload {
 
 interface BackendAuthResponse {
   access_token?: string;
+  accessToken?: string;
   token?: string;
   refresh_token?: string;
+  refreshToken?: string;
   expires_in?: number;
+  expiresIn?: number;
   user?: BackendUserPayload;
   data?: {
     access_token?: string;
+  accessToken?: string;
     token?: string;
     refresh_token?: string;
+  refreshToken?: string;
     expires_in?: number;
+  expiresIn?: number;
     user?: BackendUserPayload;
   };
   id?: string | number;
@@ -271,6 +277,7 @@ export async function liveSignInWithSupabase(
 
   const payload = (await response.json().catch(() => ({}))) as BackendAuthResponse;
   const accessToken =
+    payload.accessToken ??
     payload.access_token ??
     payload.token ??
     payload.data?.access_token ??
@@ -286,9 +293,9 @@ export async function liveSignInWithSupabase(
     ? mapBackendUser(rawUser, email)
     : await fetchCurrentUser(baseUrl, accessToken, email);
 
-  const expiresIn = payload.expires_in ?? payload.data?.expires_in;
+  const expiresIn = payload.expiresIn ?? payload.expires_in ?? payload.data?.expires_in;
   const refreshToken =
-    payload.refresh_token ?? payload.data?.refresh_token ?? null;
+    payload.refreshToken ?? payload.refresh_token ?? payload.data?.refresh_token ?? null;
 
   return {
     user,
@@ -339,6 +346,7 @@ export async function liveSignUpWithSupabase(input: {
   }
 
   const accessToken =
+    payload.accessToken ??
     payload.access_token ??
     payload.token ??
     payload.data?.access_token ??
@@ -361,9 +369,9 @@ export async function liveSignUpWithSupabase(input: {
 
   const rawUser = payload.user ?? payload.data?.user ?? payload;
   const user = mapBackendUser(rawUser, input.email, input.name);
-  const expiresIn = payload.expires_in ?? payload.data?.expires_in;
+  const expiresIn = payload.expiresIn ?? payload.expires_in ?? payload.data?.expires_in;
   const refreshToken =
-    payload.refresh_token ?? payload.data?.refresh_token ?? null;
+    payload.refreshToken ?? payload.refresh_token ?? payload.data?.refresh_token ?? null;
 
   return {
     user,
