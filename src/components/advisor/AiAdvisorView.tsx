@@ -1,14 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Bot, EyeOff } from "lucide-react";
+import { ArrowRight, Bot, EyeOff, Loader2, ShieldAlert } from "lucide-react";
 import {
-  AI_PLATFORM_POLICIES,
   AI_TASK_FILTERS,
   SENSITIVITY_FILTERS,
   type AiTaskKind,
   type DataSensitivity,
 } from "@/data/ai-advisor";
+import {
+  BACKEND_API_ORIGIN,
+  getActiveSupabaseAccessToken,
+  liveRefreshSupabaseToken,
+} from "@/lib/auth/session";
 import {
   Badge,
   Button,
@@ -16,96 +20,204 @@ import {
   Card,
   Chip,
   InlineAlert,
+  SkeletonBlock,
+  Textarea,
 } from "@/components/ui";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { EvidenceDisclaimer } from "@/components/scanners/shared";
-import {
-  AiAlternativeCompareCard,
-  RedactedHandoffModal,
-  type AiAlternativeCompareItem,
-} from "@/components/recommendations";
-import { Textarea } from "@/components/ui";
-import { sanitizeForExport } from "@/lib/redaction-guard";
-import { PlatformPolicyCard } from "./PlatformPolicyCard";
 
-const SENSITIVITY_RANK: Record<DataSensitivity, number> = {
-  low: 1,
-  moderate: 2,
-  high: 3,
+interface AiAdvisorPolicySummary {
+  id: string;
+  name: string;
+  overallRating: "pass" | "warn" | "block";
+  sourceDate: string;
+}
+
+interface AiAdvisorCompareResponse {
+  platforms: AiAdvisorPolicySummary[];
+  disclaimer: string;
+}
+
+interface AiAdvisorAnalyzeResponse {
+  safeToSendAsIs: boolean;
+  riskLevel: "critical" | "high" | "medium" | "low" | "unknown";
+  maskedPreview: string;
+  maskedCount: number;
+  guidance: string[];
+  disclaimer: string;
+}
+
+const RATING_BADGE: Record<
+  AiAdvisorPolicySummary["overallRating"],
+  { variant: "success" | "warning" | "danger"; label: string }
+> = {
+  pass: { variant: "success", label: "Pass" },
+  warn: { variant: "warning", label: "Caution" },
+  block: { variant: "danger", label: "Avoid for Secrets" },
 };
 
 export function AiAdvisorView() {
-  const [task, setTask] = React.useState<"all" | AiTaskKind>("all");
-  const [sensitivity, setSensitivity] = React.useState<"all" | DataSensitivity>("all");
-  const [draftPrompt, setDraftPrompt] = React.useState(
-    "Summarize incident ticket for alice@example.com without exposing sk-live-example1234567890."
+  const [task, setTask] = React.useState<AiTaskKind>("code");
+  const [sensitivity, setSensitivity] =
+    React.useState<DataSensitivity>("moderate");
+  const [platforms, setPlatforms] = React.useState<AiAdvisorPolicySummary[]>([]);
+  const [disclaimer, setDisclaimer] = React.useState(
+    "No AI platform is 100% safe for unredacted secrets."
   );
-  const [handoffTarget, setHandoffTarget] = React.useState<AiAlternativeCompareItem | null>(null);
+  const [loadingCompare, setLoadingCompare] = React.useState(true);
+  const [compareError, setCompareError] = React.useState<string | null>(null);
 
-  const recommendedCompareItems = React.useMemo<AiAlternativeCompareItem[]>(
-    () =>
-      AI_PLATFORM_POLICIES.map((p) => {
-        const tierLower = `${p.id} ${p.tierSummary}`.toLowerCase();
-        const tier: "consumer" | "enterprise" | "local" = tierLower.includes("local")
-          ? "local"
-          : tierLower.includes("enterprise") || tierLower.includes("zdr")
-            ? "enterprise"
-            : "consumer";
+  const [draftPrompt, setDraftPrompt] = React.useState("");
+  const [targetPlatform, setTargetPlatform] = React.useState(
+    "enterprise-api-zdr"
+  );
+  const [analyzing, setAnalyzing] = React.useState(false);
+  const [analyzeError, setAnalyzeError] = React.useState<string | null>(null);
+  const [analyzeResult, setAnalyzeResult] =
+    React.useState<AiAdvisorAnalyzeResponse | null>(null);
 
-        return {
-          platformId: p.id,
-          platformName: p.name,
-          tier,
-          officialPolicyUrl:
-            tier === "local"
-              ? "https://ollama.com/"
-              : "https://cyberguard.local/ai-advisor",
-          trainingPolicy: `${p.trainingOptOut.label} — ${p.trainingOptOut.detail}`,
-          retentionPolicy: `${p.dataRetention.label} — ${p.dataRetention.detail}`,
-          optOutAvailable: p.trainingOptOut.label,
-          deletionPolicy: `${p.deletionPolicy.label} — ${p.deletionPolicy.detail}`,
-          fileHandlingPolicy: `${p.fileHandling.label} — ${p.fileHandling.detail}`,
-          retrievedAt: p.sourceDate,
-          limitations: p.limitations || "No AI platform is 100% safe for unredacted secrets.",
-        };
-      }),
+  const loadComparison = React.useCallback(
+    async (
+      nextTask: AiTaskKind,
+      nextSensitivity: DataSensitivity,
+      usePost: boolean
+    ) => {
+      setLoadingCompare(true);
+      setCompareError(null);
+      try {
+        const response = await fetch(
+          `${BACKEND_API_ORIGIN}/api/v1/ai-advisor/compare`,
+          usePost
+            ? {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  task: nextTask,
+                  sensitivity: nextSensitivity,
+                }),
+              }
+            : { method: "GET" }
+        );
+        if (!response.ok) {
+          throw new Error(`Compare API returned ${response.status}.`);
+        }
+        const data = (await response.json()) as AiAdvisorCompareResponse;
+        setPlatforms(Array.isArray(data.platforms) ? data.platforms : []);
+        if (data.disclaimer) setDisclaimer(data.disclaimer);
+        if (data.platforms?.[0]?.id) {
+          setTargetPlatform((prev) => prev || data.platforms[0].id);
+        }
+      } catch (err) {
+        setPlatforms([]);
+        setCompareError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load live AI platform comparison."
+        );
+      } finally {
+        setLoadingCompare(false);
+      }
+    },
     []
   );
 
-  const sanitizedPreview = React.useMemo(() => {
-    const masked = sanitizeForExport(draftPrompt);
-    const entities: string[] = [];
-    if (masked !== draftPrompt) entities.push("SECRET_OR_PII");
-    return {
-      redactedPrompt: masked,
-      redactedCount: masked === draftPrompt ? 0 : 1,
-      entitiesMasked: entities,
-    };
-  }, [draftPrompt]);
+  React.useEffect(() => {
+    void loadComparison(task, sensitivity, false);
+    // Initial GET load on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const filtered = React.useMemo(() => {
-    return AI_PLATFORM_POLICIES.filter((profile) => {
-      const taskMatch = task === "all" || profile.supportedTasks.includes(task);
-      const sensMatch =
-        sensitivity === "all" ||
-        SENSITIVITY_RANK[profile.maxSensitivity] >= SENSITIVITY_RANK[sensitivity];
-      return taskMatch && sensMatch;
-    });
-  }, [task, sensitivity]);
+  const handleTaskChange = (nextTask: AiTaskKind) => {
+    setTask(nextTask);
+    void loadComparison(nextTask, sensitivity, true);
+  };
+
+  const handleSensitivityChange = (nextSensitivity: DataSensitivity) => {
+    setSensitivity(nextSensitivity);
+    void loadComparison(task, nextSensitivity, true);
+  };
+
+  const handleAnalyzePrompt = async () => {
+    const prompt = draftPrompt.trim();
+    if (!prompt || analyzing) return;
+
+    setAnalyzing(true);
+    setAnalyzeError(null);
+
+    let token = await getActiveSupabaseAccessToken();
+    if (!token) {
+      setAnalyzing(false);
+      setAnalyzeError(
+        "Please sign in first to analyze a prompt via the live backend."
+      );
+      return;
+    }
+
+    try {
+      const execute = (bearer: string) =>
+        fetch(`${BACKEND_API_ORIGIN}/api/v1/ai-advisor/analyze`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${bearer}`,
+          },
+          body: JSON.stringify({
+            prompt,
+            targetPlatform,
+            sensitivity,
+          }),
+        });
+
+      let response = await execute(token);
+      if (response.status === 401) {
+        const refreshed = await liveRefreshSupabaseToken();
+        if (refreshed?.accessToken) {
+          token = refreshed.accessToken;
+          response = await execute(token);
+        }
+      }
+
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        setAnalyzeError(
+          `Analyze API error ${response.status}: ${detail.slice(0, 200) || "Request failed."}`
+        );
+        return;
+      }
+
+      const data = (await response.json()) as AiAdvisorAnalyzeResponse;
+      setAnalyzeResult(data);
+    } catch (err) {
+      setAnalyzeError(
+        err instanceof Error
+          ? err.message
+          : "Network error while analyzing prompt."
+      );
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Badge variant="purple" size="sm" dot>
-            AI Platform Comparison · Policy Matrix
+            AI Platform Comparison · Live Backend
           </Badge>
           <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
             AI Advisor
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-            Compare official-style data retention, training opt-out, deletion,
-            and file-handling policies across AI tiers before sharing context.
+            Compare live platform guidance from{" "}
+            <code className="font-mono text-xs text-cyan-300">
+              /api/v1/ai-advisor/compare
+            </code>{" "}
+            and check draft prompts via{" "}
+            <code className="font-mono text-xs text-cyan-300">
+              POST /api/v1/ai-advisor/analyze
+            </code>
+            .
           </p>
         </div>
 
@@ -122,13 +234,10 @@ export function AiAdvisorView() {
       </div>
 
       {/* Explicit Policy Rule Banner */}
-      <InlineAlert
-        severity="high"
-        title="Rule: No AI platform is 100% safe for unredacted secrets"
-      >
+      <InlineAlert severity="high" title={`Rule: ${disclaimer}`}>
         Even zero-retention enterprise tiers can be impacted by misconfigured
-        workspace logging, browser extensions, or human copy/paste errors. Always
-        mask API keys, credentials, and PII inside Privacy Guardian first.
+        workspace logging, browser extensions, or human copy/paste errors.
+        Always mask API keys, credentials, and PII before sending.
       </InlineAlert>
 
       {/* Filter Controls */}
@@ -138,12 +247,12 @@ export function AiAdvisorView() {
             Filter by Task
           </span>
           <div role="group" aria-label="Filter by AI task" className="flex flex-wrap gap-1.5">
-            {AI_TASK_FILTERS.map((opt) => (
+            {AI_TASK_FILTERS.filter((opt) => opt.id !== "all").map((opt) => (
               <Chip
                 key={opt.id}
                 active={task === opt.id}
                 size="sm"
-                onClick={() => setTask(opt.id)}
+                onClick={() => handleTaskChange(opt.id as AiTaskKind)}
               >
                 {opt.label}
               </Chip>
@@ -153,15 +262,17 @@ export function AiAdvisorView() {
 
         <div className="flex flex-col gap-2 border-t border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-text-muted">
-            Minimum Data Sensitivity
+            Data Sensitivity
           </span>
           <div role="group" aria-label="Filter by data sensitivity" className="flex flex-wrap gap-1.5">
-            {SENSITIVITY_FILTERS.map((opt) => (
+            {SENSITIVITY_FILTERS.filter((opt) => opt.id !== "all").map((opt) => (
               <Chip
                 key={opt.id}
                 active={sensitivity === opt.id}
                 size="sm"
-                onClick={() => setSensitivity(opt.id)}
+                onClick={() =>
+                  handleSensitivityChange(opt.id as DataSensitivity)
+                }
               >
                 {opt.label}
               </Chip>
@@ -170,78 +281,171 @@ export function AiAdvisorView() {
         </div>
       </Card>
 
-      {/* Comparison Cards */}
-      {filtered.length === 0 ? (
+      {compareError ? (
+        <InlineAlert severity="critical" title="Compare API Error">
+          {compareError}
+        </InlineAlert>
+      ) : null}
+
+      {/* Live Comparison Cards */}
+      {loadingCompare ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <SkeletonBlock variant="card" className="h-28" />
+          <SkeletonBlock variant="card" className="h-28" />
+        </div>
+      ) : platforms.length === 0 ? (
         <Card variant="default" padding="md">
           <EmptyState
             icon={<Bot className="h-5 w-5 text-purple-300" aria-hidden="true" />}
-            title="No platform tiers match your filters"
-            description="Try relaxing the task or sensitivity threshold to compare available options."
+            title="No platform policies returned"
+            description="Try retrying or changing the task and sensitivity filters."
             action={
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  setTask("all");
-                  setSensitivity("all");
-                }}
+                onClick={() => void loadComparison(task, sensitivity, true)}
               >
-                Reset Filters
+                Retry Compare
               </Button>
             }
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          {filtered.map((profile) => (
-            <PlatformPolicyCard key={profile.id} profile={profile} />
-          ))}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {platforms.map((platform) => {
+            const badge = RATING_BADGE[platform.overallRating];
+            const isSelected = targetPlatform === platform.id;
+            return (
+              <Card
+                key={platform.id}
+                variant={isSelected ? "glass" : "default"}
+                padding="md"
+                className={
+                  isSelected
+                    ? "flex flex-col gap-3 border-border-cyan"
+                    : "flex flex-col gap-3"
+                }
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-text-primary">
+                    {platform.name}
+                  </h2>
+                  <Badge variant={badge.variant} size="sm" dot>
+                    {badge.label}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+                  <span className="font-mono">
+                    Source date: {platform.sourceDate}
+                  </span>
+                  <Button
+                    type="button"
+                    variant={isSelected ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() => setTargetPlatform(platform.id)}
+                  >
+                    {isSelected ? "Selected Target" : "Select Target"}
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
 
-      {/* Safer Alternative Comparison + Redacted Prompt Handoff */}
-      <section aria-labelledby="ai-handoff-heading" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 id="ai-handoff-heading" className="text-base font-semibold text-text-primary">
-            Safer Alternatives &amp; Redacted Prompt Handoff
+      {/* Live Prompt Analyzer */}
+      <Card variant="glass" padding="md" className="flex flex-col gap-4 border-border-default">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-base font-semibold text-text-primary">
+            Analyze Draft Prompt (Live)
           </h2>
           <p className="text-xs text-text-secondary">
-            Paste a draft prompt below to preview Agent 5 redaction before switching to a lower-retention AI tier.
+            Target platform:{" "}
+            <code className="font-mono text-cyan-300">{targetPlatform}</code> ·
+            Sensitivity: <span className="font-mono">{sensitivity}</span>
           </p>
-          <Textarea
-            value={draftPrompt}
-            onChange={(e) => setDraftPrompt(e.target.value)}
-            rows={3}
-            aria-label="Draft prompt for redacted AI handoff"
-            placeholder="Paste draft prompt to sanitize before switching AI platforms..."
-          />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {recommendedCompareItems.slice(0, 4).map((item) => (
-            <AiAlternativeCompareCard
-              key={`compare-${item.platformId}`}
-              item={item}
-              onPrepareHandoff={(selected) => setHandoffTarget(selected)}
-            />
-          ))}
-        </div>
-      </section>
+        <Textarea
+          value={draftPrompt}
+          onChange={(e) => setDraftPrompt(e.target.value)}
+          rows={4}
+          aria-label="Draft prompt for live AI advisor analysis"
+          placeholder="Paste a draft prompt to evaluate before sending to an AI tool..."
+        />
 
-      <RedactedHandoffModal
-        open={Boolean(handoffTarget)}
-        targetPlatformName={handoffTarget?.platformName ?? "Selected AI Platform"}
-        redactedPrompt={sanitizedPreview.redactedPrompt}
-        redactedCount={sanitizedPreview.redactedCount}
-        entitiesMasked={sanitizedPreview.entitiesMasked}
-        onClose={() => setHandoffTarget(null)}
-      />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={!draftPrompt.trim() || analyzing}
+            onClick={() => void handleAnalyzePrompt()}
+            leftIcon={
+              analyzing ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              )
+            }
+          >
+            {analyzing ? "Analyzing..." : "Analyze Prompt"}
+          </Button>
+        </div>
+
+        {analyzeError ? (
+          <InlineAlert severity="critical" title="Analyze API Error">
+            {analyzeError}
+          </InlineAlert>
+        ) : null}
+
+        {analyzeResult ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={analyzeResult.safeToSendAsIs ? "success" : "danger"}
+                size="sm"
+                dot
+              >
+                {analyzeResult.safeToSendAsIs
+                  ? "No obvious blockers detected"
+                  : "Redaction recommended before sending"}
+              </Badge>
+              <Badge variant="default" size="sm">
+                Risk: {analyzeResult.riskLevel}
+              </Badge>
+              <Badge variant="purple" size="sm">
+                Masked: {analyzeResult.maskedCount}
+              </Badge>
+            </div>
+
+            <div>
+              <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-text-muted">
+                Masked Preview
+              </p>
+              <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-bg-void/80 p-3 font-mono text-xs text-text-primary">
+                {analyzeResult.maskedPreview}
+              </pre>
+            </div>
+
+            {analyzeResult.guidance.length > 0 ? (
+              <ul className="flex flex-col gap-1.5 text-xs text-text-secondary">
+                {analyzeResult.guidance.map((tip) => (
+                  <li key={tip} className="rounded-lg border border-border-subtle bg-surface-1/60 px-3 py-2">
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
 
       <EvidenceDisclaimer
         title="Policy Snapshot Disclaimer"
         notes={[
-          "Policy summaries shown here are representative reference snapshots — always confirm your active vendor DPA, regional terms, and workspace settings.",
-          "Source dates reflect sample snapshot metadata until live policy feeds are connected.",
+          disclaimer,
+          "Data is loaded live from /api/v1/ai-advisor/compare and /api/v1/ai-advisor/analyze.",
         ]}
       />
     </div>
