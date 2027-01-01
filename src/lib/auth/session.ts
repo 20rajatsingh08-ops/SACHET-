@@ -16,6 +16,9 @@ export interface AuthAdapterHandlers {
 
 let activeHandlers: AuthAdapterHandlers | null = null;
 
+const DIRECT_TOKEN_STORAGE_KEY = "sachet_access_token";
+const DEFAULT_API_BASE_URL = "https://sachet-backend-n5fd.onrender.com";
+
 /** Registers session callbacks for apiRequest() without circular imports. */
 export function registerAuthHandlers(handlers: AuthAdapterHandlers | null): void {
   activeHandlers = handlers;
@@ -33,6 +36,22 @@ function setClientMarkerCookie(cookieName: string, active: boolean): void {
   } else {
     document.cookie = `${cookieName}=; path=/; SameSite=Lax; max-age=0`;
   }
+}
+
+function resolveApiBaseUrl(): string {
+  const env = getEnvConfig() as ReturnType<typeof getEnvConfig> & {
+    apiBaseUrl?: string;
+    apiUrl?: string;
+  };
+  const raw =
+    env.apiBaseUrl ??
+    env.apiUrl ??
+    (typeof process !== "undefined"
+      ? process.env.NEXT_PUBLIC_API_BASE_URL
+      : undefined) ??
+    DEFAULT_API_BASE_URL;
+
+  return raw.replace(/\/+$/, "");
 }
 
 export function readStoredSession(): {
@@ -64,6 +83,7 @@ export function readStoredSession(): {
         accessToken:
           parsed.tokens?.accessToken ??
           sessionCandidate.accessToken ??
+          window.localStorage.getItem(DIRECT_TOKEN_STORAGE_KEY) ??
           null,
         lastAuthenticatedAt:
           sessionCandidate.lastAuthenticatedAt ?? new Date().toISOString(),
@@ -73,10 +93,10 @@ export function readStoredSession(): {
         parsed.tokens ??
         (normalizedSession.accessToken
           ? {
-              accessToken: normalizedSession.accessToken,
-              refreshToken: null,
-              expiresAt: null,
-            }
+            accessToken: normalizedSession.accessToken,
+            refreshToken: null,
+            expiresAt: null,
+          }
           : null);
 
       return { session: normalizedSession, tokens };
@@ -100,9 +120,14 @@ export function persistAuthState(
         AUTH_STORAGE_KEY,
         JSON.stringify({ session, tokens })
       );
+      const token = tokens?.accessToken ?? session.accessToken;
+      if (token) {
+        window.localStorage.setItem(DIRECT_TOKEN_STORAGE_KEY, token);
+      }
       setClientMarkerCookie(authCookieName, true);
     } else {
       window.localStorage.removeItem(AUTH_STORAGE_KEY);
+      window.localStorage.removeItem(DIRECT_TOKEN_STORAGE_KEY);
       setClientMarkerCookie(authCookieName, false);
     }
   } catch {
@@ -117,47 +142,111 @@ function deriveInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function mapSupabaseUser(raw: {
-  id: string;
+interface BackendUserPayload {
+  id?: string | number;
   email?: string;
+  name?: string;
+  full_name?: string;
+  role?: User["role"];
+  organization?: string;
   user_metadata?: Record<string, unknown>;
   created_at?: string;
-}): User {
-  const email = raw.email ?? "user@cyberguard.ai";
-  const fullName =
+}
+
+interface BackendAuthResponse {
+  access_token?: string;
+  token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  user?: BackendUserPayload;
+  data?: {
+    access_token?: string;
+    token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: BackendUserPayload;
+  };
+  id?: string | number;
+  email?: string;
+  name?: string;
+  full_name?: string;
+  organization?: string;
+  detail?: string | Array<{ msg?: string }>;
+  message?: string;
+}
+
+function extractErrorMessage(payload: BackendAuthResponse, fallback: string): string {
+  if (typeof payload.detail === "string" && payload.detail.trim()) {
+    return payload.detail;
+  }
+  if (Array.isArray(payload.detail) && payload.detail.length > 0) {
+    const msgs = payload.detail.map((d) => d?.msg).filter(Boolean);
+    if (msgs.length > 0) return msgs.join(", ");
+  }
+  if (payload.message && payload.message.trim()) {
+    return payload.message;
+  }
+  return fallback;
+}
+
+function mapBackendUser(
+  raw: BackendUserPayload,
+  fallbackEmail: string,
+  fallbackName?: string
+): User {
+  const email = raw.email ?? fallbackEmail;
+  const metaName =
     typeof raw.user_metadata?.full_name === "string"
       ? raw.user_metadata.full_name
-      : email
-          .split("@")[0]
-          .replace(/[._-]+/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase());
+      : undefined;
+  const fullName =
+    raw.full_name ??
+    raw.name ??
+    metaName ??
+    fallbackName ??
+    email
+      .split("@")[0]
+      .replace(/[._-]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const organization =
+    raw.organization ??
+    (typeof raw.user_metadata?.organization === "string"
+      ? raw.user_metadata.organization
+      : undefined);
 
   return {
-    id: raw.id,
+    id: String(raw.id ?? email),
     name: fullName,
     email,
-    role: "analyst",
-    organization:
-      typeof raw.user_metadata?.organization === "string"
-        ? raw.user_metadata.organization
-        : undefined,
+    role: raw.role ?? "analyst",
+    organization,
     avatarInitials: deriveInitials(fullName),
     createdAt: raw.created_at ?? new Date().toISOString(),
   };
 }
 
-interface SupabaseTokenResponse {
-  access_token: string;
-  refresh_token?: string;
-  expires_in?: number;
-  user?: {
-    id: string;
-    email?: string;
-    user_metadata?: Record<string, unknown>;
-    created_at?: string;
-  };
-  error_description?: string;
-  msg?: string;
+async function fetchCurrentUser(
+  baseUrl: string,
+  accessToken: string,
+  fallbackEmail: string,
+  fallbackName?: string
+): Promise<User> {
+  const res = await fetch(`${baseUrl}/api/v1/auth/me`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    return mapBackendUser({ email: fallbackEmail }, fallbackEmail, fallbackName);
+  }
+
+  const data = (await res.json().catch(() => ({}))) as BackendAuthResponse;
+  const rawUser = data.user ?? data.data?.user ?? data;
+  return mapBackendUser(rawUser, fallbackEmail, fallbackName);
 }
 
 export async function liveSignInWithSupabase(
@@ -166,41 +255,47 @@ export async function liveSignInWithSupabase(
 ): Promise<{ user: User; tokens: StoredTokenPair }> {
   const env = getEnvConfig();
   const validation = validateLiveEnv(env);
-  if (!validation.valid) {
+  if (!validation.valid && !resolveApiBaseUrl()) {
     throw new Error(validation.message ?? "Missing live auth configuration.");
   }
 
-  const response = await fetch(
-    `${env.supabaseUrl}/auth/v1/token?grant_type=password`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: env.supabaseAnonKey,
-      },
-      credentials: "include",
-      body: JSON.stringify({ email, password }),
-    }
-  );
+  const baseUrl = resolveApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/v1/auth/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({ email, password }),
+  });
 
-  const payload = (await response.json().catch(() => ({}))) as SupabaseTokenResponse;
+  const payload = (await response.json().catch(() => ({}))) as BackendAuthResponse;
+  const accessToken =
+    payload.access_token ??
+    payload.token ??
+    payload.data?.access_token ??
+    payload.data?.token ??
+    null;
 
-  if (!response.ok || !payload.access_token || !payload.user) {
-    throw new Error(
-      payload.error_description ??
-        payload.msg ??
-        "Invalid email or password."
-    );
+  if (!response.ok || !accessToken) {
+    throw new Error(extractErrorMessage(payload, "Invalid email or password."));
   }
 
+  const rawUser = payload.user ?? payload.data?.user;
+  const user = rawUser
+    ? mapBackendUser(rawUser, email)
+    : await fetchCurrentUser(baseUrl, accessToken, email);
+
+  const expiresIn = payload.expires_in ?? payload.data?.expires_in;
+  const refreshToken =
+    payload.refresh_token ?? payload.data?.refresh_token ?? null;
+
   return {
-    user: mapSupabaseUser(payload.user),
+    user,
     tokens: {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token ?? null,
-      expiresAt: payload.expires_in
-        ? Date.now() + payload.expires_in * 1000
-        : null,
+      accessToken,
+      refreshToken,
+      expiresAt: expiresIn ? Date.now() + expiresIn * 1000 : null,
     },
   };
 }
@@ -210,112 +305,94 @@ export async function liveSignUpWithSupabase(input: {
   email: string;
   password: string;
   organization?: string;
-}): Promise<{ user: User; tokens: StoredTokenPair | null; confirmationRequired: boolean }> {
+}): Promise<{
+  user: User;
+  tokens: StoredTokenPair | null;
+  confirmationRequired: boolean;
+}> {
   const env = getEnvConfig();
   const validation = validateLiveEnv(env);
-  if (!validation.valid) {
+  if (!validation.valid && !resolveApiBaseUrl()) {
     throw new Error(validation.message ?? "Missing live auth configuration.");
   }
 
-  const response = await fetch(`${env.supabaseUrl}/auth/v1/signup`, {
+  const baseUrl = resolveApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/v1/auth/register`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      apikey: env.supabaseAnonKey,
     },
     credentials: "include",
     body: JSON.stringify({
+      name: input.name,
+      full_name: input.name,
       email: input.email,
       password: input.password,
-      data: {
-        full_name: input.name,
-        organization: input.organization,
-      },
+      organization: input.organization,
     }),
   });
 
-  const payload = (await response.json().catch(() => ({}))) as SupabaseTokenResponse & {
-    id?: string;
-    email?: string;
-    user_metadata?: Record<string, unknown>;
-  };
+  const payload = (await response.json().catch(() => ({}))) as BackendAuthResponse;
 
   if (!response.ok) {
-    throw new Error(
-      payload.error_description ?? payload.msg ?? "Registration failed."
-    );
+    throw new Error(extractErrorMessage(payload, "Registration failed."));
   }
 
-  const rawUser = payload.user ?? (payload.id ? { ...payload, id: payload.id } : null);
-  if (!rawUser || !rawUser.id) {
-    throw new Error("Unexpected auth response while creating account.");
+  const accessToken =
+    payload.access_token ??
+    payload.token ??
+    payload.data?.access_token ??
+    payload.data?.token ??
+    null;
+
+  // If register creates the user without returning a token, sign in automatically.
+  if (!accessToken) {
+    try {
+      const loginResult = await liveSignInWithSupabase(input.email, input.password);
+      return {
+        user: loginResult.user,
+        tokens: loginResult.tokens,
+        confirmationRequired: false,
+      };
+    } catch {
+      // Fall through if email confirmation is required by backend
+    }
   }
 
-  const hasToken = Boolean(payload.access_token);
+  const rawUser = payload.user ?? payload.data?.user ?? payload;
+  const user = mapBackendUser(rawUser, input.email, input.name);
+  const expiresIn = payload.expires_in ?? payload.data?.expires_in;
+  const refreshToken =
+    payload.refresh_token ?? payload.data?.refresh_token ?? null;
+
   return {
-    user: mapSupabaseUser(rawUser),
-    tokens: hasToken
+    user,
+    tokens: accessToken
       ? {
-          accessToken: payload.access_token,
-          refreshToken: payload.refresh_token ?? null,
-          expiresAt: payload.expires_in
-            ? Date.now() + payload.expires_in * 1000
-            : null,
-        }
+        accessToken,
+        refreshToken,
+        expiresAt: expiresIn ? Date.now() + expiresIn * 1000 : null,
+      }
       : null,
-    confirmationRequired: !hasToken,
+    confirmationRequired: !accessToken,
   };
 }
 
-export async function liveRefreshSupabaseToken(
-  refreshToken: string | null
-): Promise<StoredTokenPair | null> {
-  if (!refreshToken) return null;
-
-  const env = getEnvConfig();
-  if (!validateLiveEnv(env).valid) return null;
-
-  try {
-    const response = await fetch(
-      `${env.supabaseUrl}/auth/v1/token?grant_type=refresh_token`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: env.supabaseAnonKey,
-        },
-        credentials: "include",
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      }
-    );
-
-    if (!response.ok) return null;
-    const payload = (await response.json()) as SupabaseTokenResponse;
-    if (!payload.access_token) return null;
-
-    return {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token ?? refreshToken,
-      expiresAt: payload.expires_in
-        ? Date.now() + payload.expires_in * 1000
-        : null,
-    };
-  } catch {
-    return null;
-  }
+export async function liveRefreshSupabaseToken(refreshToken?: string | null): Promise<StoredTokenPair | null> { void refreshToken;
+  // Backend OpenAPI exposes /api/v1/auth/login and /api/v1/auth/me (no separate refresh route).
+  return null;
 }
 
 export async function liveSignOutFromSupabase(
   accessToken: string | null
 ): Promise<void> {
-  const env = getEnvConfig();
-  if (!accessToken || !env.supabaseUrl || !env.supabaseAnonKey) return;
+  const baseUrl = resolveApiBaseUrl();
+  if (!accessToken || !baseUrl) return;
 
   try {
-    await fetch(`${env.supabaseUrl}/auth/v1/logout`, {
+    await fetch(`${baseUrl}/api/v1/auth/logout`, {
       method: "POST",
       headers: {
-        apikey: env.supabaseAnonKey,
         Authorization: `Bearer ${accessToken}`,
       },
       credentials: "include",
